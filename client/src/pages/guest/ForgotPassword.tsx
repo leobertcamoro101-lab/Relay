@@ -86,7 +86,7 @@ const ForgotPassword = () => {
                   className="w-full bg-relay-accent hover:bg-relay-accent-ink disabled:opacity-50
                              text-white font-bold py-3 rounded-xl transition-colors"
                 >
-                  {isSubmitting ? "Sending..." : "Send reset link →"}
+                  {isSubmitting ? "Sending…" : "Send reset link →"}
                 </button>
               </form>
             </>

@@ -33,7 +33,7 @@ describe("MessageInput reply banner", () => {
     const onCancelReply = vi.fn();
     render(<MessageInput onSend={onSend} onTyping={vi.fn()} replyingTo={target} onCancelReply={onCancelReply} />);
 
-    await userEvent.setup().type(screen.getByPlaceholderText("Type a message..."), "sure{Enter}");
+    await userEvent.setup().type(screen.getByPlaceholderText("Type a message…"), "sure{Enter}");
 
     expect(onSend).toHaveBeenCalledWith("sure", undefined, "m1");
     expect(onCancelReply).toHaveBeenCalled();
@@ -43,7 +43,7 @@ describe("MessageInput reply banner", () => {
     const onCancelReply = vi.fn();
     render(<MessageInput onSend={vi.fn()} onTyping={vi.fn()} replyingTo={target} onCancelReply={onCancelReply} />);
 
-    const input = screen.getByPlaceholderText("Type a message...");
+    const input = screen.getByPlaceholderText("Type a message…");
     await userEvent.setup().type(input, "{Escape}");
     expect(onCancelReply).toHaveBeenCalled();
   });
@@ -51,7 +51,7 @@ describe("MessageInput reply banner", () => {
   it("keeps the plain two-argument call when not replying", async () => {
     const onSend = vi.fn();
     render(<MessageInput onSend={onSend} onTyping={vi.fn()} />);
-    await userEvent.setup().type(screen.getByPlaceholderText("Type a message..."), "hi{Enter}");
+    await userEvent.setup().type(screen.getByPlaceholderText("Type a message…"), "hi{Enter}");
     expect(onSend).toHaveBeenCalledWith("hi", undefined);
   });
 });

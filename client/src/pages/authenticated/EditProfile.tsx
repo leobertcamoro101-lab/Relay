@@ -199,7 +199,7 @@ const EditProfile = () => {
               disabled={isLoading}
               className="w-full bg-relay-accent hover:bg-relay-accent-ink disabled:opacity-50 text-white font-bold py-3 rounded-xl transition-colors"
             >
-              {isLoading ? "Saving..." : "Save Changes"}
+              {isLoading ? "Saving…" : "Save Changes"}
             </button>
           </form>
         </Card>

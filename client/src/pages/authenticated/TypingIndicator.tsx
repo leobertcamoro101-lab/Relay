@@ -1,6 +1,6 @@
 import type { TypingUser } from "../../types";
 
-// "Alice, Bob typing..." bubble shown at the bottom of the message list.
+// "Alice, Bob typing…" bubble shown at the bottom of the message list.
 // Renders nothing when no one is typing.
 export default function TypingIndicator({ typingUsers }: { typingUsers: TypingUser[] }) {
   if (typingUsers.length === 0) return null;
@@ -24,7 +24,7 @@ export default function TypingIndicator({ typingUsers }: { typingUsers: TypingUs
             />
           </div>
           <span role="status" className="text-relay-ink-subtle text-xs">
-            {typingUsers.map((u) => u.username).join(", ")} typing...
+            {typingUsers.map((u) => u.username).join(", ")} typing…
           </span>
         </div>
       </div>

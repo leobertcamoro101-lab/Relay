@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { SmilePlus } from "lucide-react";
 import { useClickOutside } from "../../hooks/useClickOutside";
+import { useMenuKeyboard } from "../../hooks/useMenuKeyboard";
 import { REACTION_EMOJIS } from "../../utils/reactions";
 
 // A small "add reaction" button that opens a row of emoji to pick from.
@@ -17,12 +18,16 @@ export default function ReactionPicker({
   align?: "left" | "right";
 }) {
   const [open, setOpen] = useState(false);
-  const ref = useClickOutside(useCallback(() => setOpen(false), []));
+  const close = useCallback(() => setOpen(false), []);
+  const ref = useClickOutside(close);
+  const { menuRef, triggerRef, onKeyDown } = useMenuKeyboard(open, close);
 
   return (
     <div className="relative" ref={ref}>
       <button
+        ref={triggerRef}
         type="button"
+        aria-haspopup="menu"
         onClick={() => setOpen((o) => !o)}
         title="Add reaction"
         aria-label="Add reaction"
@@ -33,8 +38,11 @@ export default function ReactionPicker({
       </button>
       {open && (
         <div
+          ref={menuRef}
           role="menu"
           aria-label="Choose a reaction"
+          aria-orientation="horizontal"
+          onKeyDown={onKeyDown}
           className={`absolute bottom-full mb-1 ${align === "left" ? "left-0" : "right-0"} z-10 flex gap-1 rounded-full border border-relay-border bg-relay-surface px-2 py-1 shadow-lg`}
         >
           {REACTION_EMOJIS.map((emoji) => (

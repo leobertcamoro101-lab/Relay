@@ -18,8 +18,11 @@ export default function AttachmentPreview({
         <img
           src={attachment.url}
           alt={attachment.name}
-          className="max-h-64 w-full object-cover"
+          // Fixed-height frame: the bubble reserves its space before the image
+          // loads, so the list doesn't jump (we don't store natural dimensions).
+          className="h-64 w-full bg-relay-hover object-cover"
           loading="lazy"
+          decoding="async"
         />
       </a>
     );
@@ -27,7 +30,7 @@ export default function AttachmentPreview({
 
   if (attachment.type.startsWith("video/")) {
     return (
-      <video controls className="max-h-64 w-full bg-black">
+      <video controls preload="metadata" className="aspect-video max-h-64 w-full bg-black">
         <source src={attachment.url} type={attachment.type} />
         Your browser can't play this video.
       </video>

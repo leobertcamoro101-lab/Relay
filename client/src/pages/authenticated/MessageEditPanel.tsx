@@ -110,7 +110,7 @@ export default function MessageEditPanel({
           <X className="w-4 h-4" />
         </button>
       </div>
-      {isSaving && <p role="status" className="text-xs text-relay-ink-subtle">Uploading...</p>}
+      {isSaving && <p role="status" className="text-xs text-relay-ink-subtle">Uploading…</p>}
       {error && (
         <p className="text-xs text-red-600" role="alert">
           {error}

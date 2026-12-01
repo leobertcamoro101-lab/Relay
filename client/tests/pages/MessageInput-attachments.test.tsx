@@ -93,7 +93,7 @@ describe("Sending a message with a file", () => {
     const file = makeFile("photo.png", "image/png", 1024);
 
     await user.upload(screen.getByLabelText("Choose a file to attach"), file);
-    await user.type(screen.getByPlaceholderText("Add a caption (optional)..."), "check this out");
+    await user.type(screen.getByPlaceholderText("Add a caption (optional)…"), "check this out");
     await user.click(screen.getByRole("button", { name: /send/i }));
 
     await waitFor(() => {
@@ -156,7 +156,7 @@ describe("Sending a message with a file", () => {
     expect(onSend).not.toHaveBeenCalled();
   });
 
-  it("disables the send button and shows 'Uploading...' while the request is in flight", async () => {
+  it("disables the send button and shows 'Uploading…' while the request is in flight", async () => {
     let resolveUpload: (value: { url: string }) => void;
     sendRequestMock.mockReturnValue(
       new Promise((resolve) => {

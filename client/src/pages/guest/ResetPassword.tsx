@@ -101,7 +101,7 @@ const ResetPassword = () => {
                   className="w-full bg-relay-accent hover:bg-relay-accent-ink disabled:opacity-50
                              text-white font-bold py-3 rounded-xl transition-colors"
                 >
-                  {isSubmitting ? "Resetting..." : "Reset password →"}
+                  {isSubmitting ? "Resetting…" : "Reset password →"}
                 </button>
               </form>
             </>

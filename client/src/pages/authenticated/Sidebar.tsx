@@ -4,6 +4,7 @@ import type { User, ConversationSummary } from '../../types';
 import AccountMenu from './AccountMenu';
 import UserSearch from './UserSearch';
 import { useClickOutside } from '../../hooks/useClickOutside';
+import { useMenuKeyboard } from '../../hooks/useMenuKeyboard';
 
 const ROOMS = ['general', 'tech', 'random'];
 
@@ -58,7 +59,13 @@ const Sidebar = ({
   // Which conversation's "⋮" menu is open, by roomId (or none). One shared
   // piece of state instead of a useState per row — see rules-of-hooks.
   const [openMenuRoomId, setOpenMenuRoomId] = useState<string | null>(null);
-  const menuRef = useClickOutside(useCallback(() => setOpenMenuRoomId(null), []));
+  const closeMenu = useCallback(() => setOpenMenuRoomId(null), []);
+  const menuRef = useClickOutside(closeMenu);
+  const {
+    menuRef: menuKeysRef,
+    triggerRef: menuTriggerRef,
+    onKeyDown: onMenuKeyDown,
+  } = useMenuKeyboard(openMenuRoomId !== null, closeMenu);
 
   return (
     <>
@@ -150,6 +157,7 @@ const Sidebar = ({
                   <div className={`${isMenuOpen ? 'flex' : 'hidden'} group-hover:flex group-focus-within:flex [@media(hover:none)]:flex items-center gap-1`}>
                     <div className="relative" ref={isMenuOpen ? menuRef : undefined}>
                       <button
+                        ref={isMenuOpen ? menuTriggerRef : undefined}
                         type="button"
                         aria-haspopup="menu"
                         aria-expanded={isMenuOpen}
@@ -164,9 +172,16 @@ const Sidebar = ({
                         <MoreVertical size={14} />
                       </button>
                       {isMenuOpen && (
-                        <div className="absolute right-0 top-full mt-1 w-40 bg-relay-surface rounded-lg shadow-lg border border-relay-border py-1 z-10">
+                        <div
+                          ref={menuKeysRef}
+                          role="menu"
+                          aria-label={`Actions for ${label}`}
+                          onKeyDown={onMenuKeyDown}
+                          className="absolute right-0 top-full mt-1 w-40 bg-relay-surface rounded-lg shadow-lg border border-relay-border py-1 z-10"
+                        >
                           <button
                             type="button"
+                            role="menuitem"
                             onClick={(e) => {
                               e.stopPropagation();
                               setOpenMenuRoomId(null);

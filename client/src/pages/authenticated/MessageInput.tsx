@@ -239,7 +239,7 @@ const MessageInput = ({ onSend, onTyping, replyingTo, onCancelReply }: MessageIn
           value={text}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
-          placeholder={file ? 'Add a caption (optional)...' : 'Type a message...'}
+          placeholder={file ? 'Add a caption (optional)…' : 'Type a message…'}
           maxLength={500}
           autoComplete="off"
           className="flex-1 bg-relay-hover border border-relay-border text-relay-ink text-sm
@@ -252,7 +252,7 @@ const MessageInput = ({ onSend, onTyping, replyingTo, onCancelReply }: MessageIn
           className="bg-relay-accent hover:bg-relay-accent-ink disabled:opacity-50
                      text-white font-bold px-5 py-2.5 rounded-xl transition-colors shrink-0"
         >
-          {isUploading ? 'Uploading...' : 'Send'}
+          {isUploading ? 'Uploading…' : 'Send'}
         </button>
       </div>
     </form>

@@ -14,7 +14,7 @@ describe("Submitting a message", () => {
   it("calls onSend with trimmed text and clears the input on Enter", async () => {
     const { onSend } = renderInput();
     const user = userEvent.setup();
-    const input = screen.getByPlaceholderText("Type a message...");
+    const input = screen.getByPlaceholderText("Type a message…");
 
     await user.type(input, "  hello there  {Enter}");
 
@@ -29,7 +29,7 @@ describe("Submitting a message", () => {
   it("does not submit on Shift+Enter", async () => {
     const { onSend } = renderInput();
     const user = userEvent.setup();
-    const input = screen.getByPlaceholderText("Type a message...");
+    const input = screen.getByPlaceholderText("Type a message…");
 
     await user.type(input, "still typing");
     await user.keyboard("{Shift>}{Enter}{/Shift}");
@@ -41,7 +41,7 @@ describe("Submitting a message", () => {
   it("does not submit empty or whitespace-only text", async () => {
     const { onSend } = renderInput();
     const user = userEvent.setup();
-    const input = screen.getByPlaceholderText("Type a message...");
+    const input = screen.getByPlaceholderText("Type a message…");
 
     await user.type(input, "   {Enter}");
 
@@ -51,7 +51,7 @@ describe("Submitting a message", () => {
   it("submits via the Send button and disables it when the field is empty", async () => {
     const { onSend } = renderInput();
     const user = userEvent.setup();
-    const input = screen.getByPlaceholderText("Type a message...");
+    const input = screen.getByPlaceholderText("Type a message…");
     const button = screen.getByRole("button", { name: "Send" });
 
     expect(button).toBeDisabled();
@@ -77,7 +77,7 @@ describe("Typing indicator", () => {
   it("fires onTyping(true) on the first keystroke, not on every keystroke", async () => {
     const { onTyping } = renderInput();
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    const input = screen.getByPlaceholderText("Type a message...");
+    const input = screen.getByPlaceholderText("Type a message…");
 
     await user.type(input, "ab");
 
@@ -88,7 +88,7 @@ describe("Typing indicator", () => {
   it("fires onTyping(false) after 1500ms of no further typing", async () => {
     const { onTyping } = renderInput();
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    const input = screen.getByPlaceholderText("Type a message...");
+    const input = screen.getByPlaceholderText("Type a message…");
 
     await user.type(input, "a");
     expect(onTyping).toHaveBeenLastCalledWith(true);
@@ -101,7 +101,7 @@ describe("Typing indicator", () => {
   it("resets the 1500ms timer on each keystroke instead of firing early", async () => {
     const { onTyping } = renderInput();
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    const input = screen.getByPlaceholderText("Type a message...");
+    const input = screen.getByPlaceholderText("Type a message…");
 
     await user.type(input, "a");
     vi.advanceTimersByTime(1000);
@@ -117,7 +117,7 @@ describe("Typing indicator", () => {
   it("stops the typing indicator immediately on submit, cancelling the pending timeout", async () => {
     const { onTyping } = renderInput();
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    const input = screen.getByPlaceholderText("Type a message...");
+    const input = screen.getByPlaceholderText("Type a message…");
 
     await user.type(input, "hi{Enter}");
 

@@ -40,7 +40,7 @@ describe("Searching for a user", () => {
   it("does not search on an empty or whitespace-only query", async () => {
     renderSearch();
     const user = userEvent.setup();
-    const input = screen.getByPlaceholderText("Find people...");
+    const input = screen.getByPlaceholderText("Find people…");
 
     await user.type(input, "   ");
 
@@ -53,7 +53,7 @@ describe("Searching for a user", () => {
     });
     renderSearch();
     const user = userEvent.setup();
-    const input = screen.getByPlaceholderText("Find people...");
+    const input = screen.getByPlaceholderText("Find people…");
 
     await user.type(input, "bea");
 
@@ -70,7 +70,7 @@ describe("Searching for a user", () => {
     sendRequestMock.mockResolvedValue({ users: [] });
     renderSearch();
     const user = userEvent.setup();
-    const input = screen.getByPlaceholderText("Find people...");
+    const input = screen.getByPlaceholderText("Find people…");
 
     await user.type(input, "nobody");
 
@@ -83,7 +83,7 @@ describe("Searching for a user", () => {
     });
     renderSearch();
     const user = userEvent.setup();
-    const input = screen.getByPlaceholderText("Find people...");
+    const input = screen.getByPlaceholderText("Find people…");
 
     await user.type(input, "bea");
     expect(await screen.findByText("Bea Bob")).toBeInTheDocument();
@@ -99,7 +99,7 @@ describe("Searching for a user", () => {
     sendRequestMock.mockRejectedValue(new Error("network error"));
     renderSearch();
     const user = userEvent.setup();
-    const input = screen.getByPlaceholderText("Find people...");
+    const input = screen.getByPlaceholderText("Find people…");
 
     await user.type(input, "bea");
 
@@ -116,7 +116,7 @@ describe("Selecting a result", () => {
     });
     const { onSelectUser } = renderSearch();
     const user = userEvent.setup();
-    const input = screen.getByPlaceholderText("Find people...");
+    const input = screen.getByPlaceholderText("Find people…");
 
     await user.type(input, "bea");
     const result = await screen.findByText("Bea Bob");

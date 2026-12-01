@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMessageEditing } from "../../hooks/useMessageEditing";
 import { useClickOutside } from "../../hooks/useClickOutside";
+import { useMenuKeyboard } from "../../hooks/useMenuKeyboard";
 import { Pencil, Trash2, MoreVertical, CornerUpLeft } from "lucide-react";
 import { useAttachmentEditing } from "../../hooks/useAttachmentEditing";
 import { ATTACHMENT_ACCEPT } from "../../utils/attachments";
@@ -57,7 +58,13 @@ const MessageList = ({
     handleReplacePick,
   } = useAttachmentEditing({ editText, onEditMessage, startEdit, cancelTextEdit });
   const [openMessageId, setOpenMessageId] = useState<string | null>(null);
-  const menuRef = useClickOutside(useCallback(() => setOpenMessageId(null), []));
+  const closeMenu = useCallback(() => setOpenMessageId(null), []);
+  const menuRef = useClickOutside(closeMenu);
+  const {
+    menuRef: menuKeysRef,
+    triggerRef: menuTriggerRef,
+    onKeyDown: onMenuKeyDown,
+  } = useMenuKeyboard(openMessageId !== null, closeMenu);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
@@ -142,6 +149,7 @@ const MessageList = ({
                     )}
                     <div className="relative" ref={isMenuOpen ? menuRef : undefined}>
                       <button
+                        ref={isMenuOpen ? menuTriggerRef : undefined}
                         type="button"
                         aria-haspopup="menu"
                         aria-expanded={isMenuOpen}
@@ -153,9 +161,16 @@ const MessageList = ({
                         <MoreVertical size={20} />
                       </button>
                       {isMenuOpen && (
-                        <div className="absolute right-0 top-full mt-1 w-48 bg-relay-surface rounded-lg shadow-lg border border-relay-border py-1 z-10">
+                        <div
+                          ref={menuKeysRef}
+                          role="menu"
+                          aria-label="Message actions"
+                          onKeyDown={onMenuKeyDown}
+                          className="absolute right-0 top-full mt-1 w-48 bg-relay-surface rounded-lg shadow-lg border border-relay-border py-1 z-10"
+                        >
                           <button
                             type="button"
+                            role="menuitem"
                             onClick={() => { setOpenMessageId(null); beginEdit(msg); }}
                             title="Edit message"
                             className="w-full flex items-center gap-2 px-4 py-2 text-sm text-relay-ink-muted hover:bg-relay-hover bg-transparent border-0 rounded-none m-0 justify-start"
@@ -164,6 +179,7 @@ const MessageList = ({
                           </button>
                           <button
                             type="button"
+                            role="menuitem"
                             onClick={() => { setOpenMessageId(null); handleDelete(msg.id!); }}
                             title="Delete message"
                             className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
