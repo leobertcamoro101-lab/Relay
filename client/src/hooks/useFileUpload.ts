@@ -1,6 +1,7 @@
 import { useCallback, useContext } from "react";
 import { useHttpClient } from "./useHttpClient";
 import { AuthContext } from "../context/auth-context";
+import { pixelSize } from "../utils/attachments";
 import type { MessageAttachment } from "../types";
 
 // Uploads a file via POST ${VITE_BACKEND_URL}/upload (multipart, Bearer auth),
@@ -33,6 +34,7 @@ export const useFileUpload = () => {
         name: responseData.name ?? file.name,
         type: responseData.type ?? file.type,
         size: responseData.size ?? file.size,
+        ...pixelSize(responseData),
       };
     },
     [sendRequest, token]

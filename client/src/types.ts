@@ -10,6 +10,11 @@ export interface MessageAttachment {
   name: string;
   type: string; // MIME type, e.g. "image/png", "video/mp4", "application/pdf"
   size: number; // bytes
+  // Pixel size of an image/video, supplied by the server at upload time. Used to
+  // reserve the right space before the file loads. Absent for documents and for
+  // messages sent before this existed — callers must handle both.
+  width?: number;
+  height?: number;
 }
 
 // Snapshot of the message a reply quotes (stored by the server with the reply).

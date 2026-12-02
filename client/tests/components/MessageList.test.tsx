@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import MessageList from "../../src/pages/authenticated/MessageList";
 import type { ChatMessage, User } from "../../src/types";
@@ -10,10 +10,6 @@ const baseMessages: ChatMessage[] = [
   { type: "MESSAGE", id: "msg-1", userId: "me", username: "Alice", text: "hi there", timestamp: Date.now() },
   { type: "MESSAGE", id: "msg-2", userId: "other", username: "Bea", text: "hey!", timestamp: Date.now() },
 ];
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe("MessageList", () => {
   it("shows the sender's name only on other people's messages", () => {
@@ -99,10 +95,9 @@ describe("MessageList", () => {
     expect(onEditMessage).toHaveBeenCalledWith("msg-1", "hi there, edited");
   });
 
-  it("deletes a message only after confirming", async () => {
+  it("deletes a message only after confirming in the dialog", async () => {
     const onDeleteMessage = vi.fn();
     const user = userEvent.setup();
-    vi.stubGlobal("confirm", () => true);
     render(
       <MessageList
         messages={baseMessages}
@@ -115,14 +110,18 @@ describe("MessageList", () => {
 
     await user.click(screen.getByLabelText("Message options"));
     await user.click(screen.getByText("Delete"));
+
+    // Choosing Delete only opens the dialog; nothing is deleted yet.
+    expect(onDeleteMessage).not.toHaveBeenCalled();
+
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
 
     expect(onDeleteMessage).toHaveBeenCalledWith("msg-1");
   });
 
-  it("does not delete when the confirmation is declined", async () => {
+  it("does not delete when the confirmation is cancelled", async () => {
     const onDeleteMessage = vi.fn();
     const user = userEvent.setup();
-    vi.stubGlobal("confirm", () => false);
     render(
       <MessageList
         messages={baseMessages}
@@ -135,8 +134,10 @@ describe("MessageList", () => {
 
     await user.click(screen.getByLabelText("Message options"));
     await user.click(screen.getByText("Delete"));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
 
     expect(onDeleteMessage).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
   it("closes the options menu when clicking outside of it", async () => {

@@ -10,6 +10,7 @@ import ReactionPicker from "./ReactionPicker";
 import ReactionBar from "./ReactionBar";
 import AttachmentPreview from "./AttachmentPreview";
 import ReplyQuote from "./ReplyQuote";
+import ConfirmDialog from "../../components/ConfirmDialog";
 import TypingIndicator from "./TypingIndicator";
 import type { ChatMessage, MessageAttachment, TypingUser, User } from "../../types";
 
@@ -99,10 +100,13 @@ const MessageList = ({
       </button>
     );
 
-  const handleDelete = (id: string) => {
-    if (window.confirm("Delete this message?")) {
-      onDeleteMessage(id);
-    }
+  // Deleting asks first, in an in-app dialog (window.confirm is unstyled, blocks
+  // the page and is skipped by some embedded browsers).
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const handleDelete = (id: string) => setPendingDeleteId(id);
+  const confirmDelete = () => {
+    if (pendingDeleteId) onDeleteMessage(pendingDeleteId);
+    setPendingDeleteId(null);
   };
 
 
@@ -272,6 +276,16 @@ const MessageList = ({
         aria-label="Choose a replacement file"
       />
       <div ref={bottomRef} />
+
+      <ConfirmDialog
+        open={pendingDeleteId !== null}
+        title="Delete this message?"
+        message="This can't be undone."
+        confirmLabel="Delete"
+        danger
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDeleteId(null)}
+      />
     </div>
   );
 };

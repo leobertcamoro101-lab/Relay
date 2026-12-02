@@ -13,6 +13,11 @@ export interface Attachment {
   name: string;
   type: string;
   size: number;
+  // Pixel size of an image/video, reported by Cloudinary at upload time. Lets
+  // the client reserve the right amount of room before the file loads (no
+  // layout jump) and show it uncropped. Absent on documents and older messages.
+  width?: number;
+  height?: number;
 }
 
 // ---- Messages the client sends to the server ----

@@ -10,6 +10,8 @@ declare global {
       interface File {
         cloudinaryUrl?: string;
         cloudinaryPublicId?: string;
+        cloudinaryWidth?: number;
+        cloudinaryHeight?: number;
       }
     }
   }
@@ -117,6 +119,11 @@ export const pipeAttachmentToCloudinary = (req: Request, res: Response, next: Ne
       }
       req.file!.cloudinaryUrl = result.secure_url;
       req.file!.cloudinaryPublicId = result.public_id;
+      // Only images and video come back with a pixel size (documents are "raw").
+      if (Number.isInteger(result.width) && Number.isInteger(result.height)) {
+        req.file!.cloudinaryWidth = result.width;
+        req.file!.cloudinaryHeight = result.height;
+      }
       next();
     }
   );

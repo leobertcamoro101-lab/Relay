@@ -71,6 +71,16 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   next();
 });
 
+// Health check for deploys. The CI workflow polls this after triggering a
+// Render deploy and only deploys the client once `commit` equals the commit
+// being shipped, so the server is always live first. Render exposes the commit
+// it built as RENDER_GIT_COMMIT (null elsewhere, e.g. local dev). Read on each
+// request, never cached, and it reveals nothing secret: no DB access, no user data.
+app.get("/api/health", (_req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ ok: true, commit: process.env.RENDER_GIT_COMMIT ?? null });
+});
+
 app.use('/api/users', usersRoutes);
 app.use('/api/conversations', conversationsRoutes);   // NEW
 app.use('/api/upload', uploadRoutes);   // NEW

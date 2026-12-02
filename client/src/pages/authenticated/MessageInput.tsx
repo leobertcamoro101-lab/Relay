@@ -3,7 +3,7 @@ import { Paperclip, File as FileIcon, X, CornerUpLeft } from 'lucide-react';
 import { AuthContext } from '../../context/auth-context';
 import { useHttpClient } from '../../hooks/useHttpClient';
 import FilePicker from '../../components/FilePicker';
-import { ATTACHMENT_ACCEPT, MAX_ATTACHMENT_BYTES, formatFileSize } from '../../utils/attachments';
+import { ATTACHMENT_ACCEPT, MAX_ATTACHMENT_BYTES, formatFileSize, pixelSize } from '../../utils/attachments';
 import type { MessageAttachment, ReplyPreview } from '../../types';
 
 interface MessageInputProps {
@@ -108,6 +108,7 @@ const MessageInput = ({ onSend, onTyping, replyingTo, onCancelReply }: MessageIn
             name: file.name,
             type: file.type,
             size: file.size,
+            ...pixelSize(response),
           };
         } catch (err) {
           setIsUploading(false);

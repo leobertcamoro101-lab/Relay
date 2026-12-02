@@ -50,3 +50,13 @@ export function validateFile(
   }
   return null;
 }
+
+// Images and video come back from POST /upload with a pixel size; documents
+// don't. Only keep it when both numbers are present and sensible, so a bad
+// value can never produce a skewed or zero-sized preview.
+export function pixelSize(data: { width?: unknown; height?: unknown }): { width?: number; height?: number } {
+  const { width, height } = data;
+  return typeof width === "number" && typeof height === "number" && width > 0 && height > 0
+    ? { width, height }
+    : {};
+}

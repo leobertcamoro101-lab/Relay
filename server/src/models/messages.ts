@@ -6,6 +6,8 @@ export interface IAttachment {
   name: string;
   type: string;
   size: number;
+  width?: number;
+  height?: number;
 }
 
 export interface IMessage extends Document {
@@ -26,6 +28,9 @@ const attachmentSchema = new Schema<IAttachment>(
     name: { type: String, required: true, maxlength: 255 },
     type: { type: String, required: true, maxlength: 100 },
     size: { type: Number, required: true, min: 0 },
+    // optional pixel size for images/video (see types.ts)
+    width: { type: Number, min: 1, max: 20000 },
+    height: { type: Number, min: 1, max: 20000 },
   },
   { _id: false } // just metadata alongside the message, no need for its own id
 );

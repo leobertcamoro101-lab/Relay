@@ -30,7 +30,8 @@ import {
   canJoinRoom,   // NEW
 } from "./state.js";
 import { connectDB } from "./db.js";
-import { deleteAttachmentFile, parseCloudinaryUrl } from "./util/attachment-cleanup.js";
+import { deleteAttachmentFile } from "./util/attachment-cleanup.js";
+import { sanitizeAttachment } from "./util/attachment.js";
 import { isAllowedReaction, normalizeReactions } from "./util/reactions.js";
 import { buildReplySnapshot, isValidMessageId } from "./util/reply.js";
 import { cleanString } from "./util/clean-string.js";
@@ -64,30 +65,6 @@ function getClientIp(request: http.IncomingMessage): string {
 // mobile carrier NAT.
 const MAX_CONNECTIONS_PER_IP = 20; // raise if you want to raise the limit
 const connectionsByIp = new Map<string, number>();
-
-// Validates an attachment a client claims to be sending with a MESSAGE or an
-// edit: well-formed, not oversized, and the url must be a file in OUR Cloudinary
-// account's relay/attachments folder (what POST /api/upload returns). An
-// arbitrary external link is rejected, so a message can't carry a tracking
-// image, a phishing "file" or a javascript: URL in an attachment card.
-function sanitizeAttachment(attachment: unknown): Attachment | undefined {
-  if (!attachment || typeof attachment !== "object") return undefined;
-  const { url, name, type, size } = attachment as Record<string, unknown>;
-
-  if (
-    typeof url !== "string" || url.length === 0 || url.length > 2000 ||
-    // must be a file our own upload route put in our Cloudinary folder, never
-    // an arbitrary external link (tracking pixel, phishing "file", javascript:)
-    parseCloudinaryUrl(url) === null ||
-    typeof name !== "string" || name.length === 0 ||
-    typeof type !== "string" || type.length === 0 || type.length > 100 ||
-    typeof size !== "number" || !Number.isFinite(size) || size < 0
-  ) {
-    return undefined;
-  }
-
-  return { url, name: name.slice(0, 255), type, size };
-}
 
 function send(ws: WebSocket, message: ServerMessage): void {
   if (ws.readyState === WebSocket.OPEN) {
