@@ -146,13 +146,16 @@ jobs:
       # server. Needs the SERVER_URL repository variable, e.g.
       # https://your-service.onrender.com (no trailing slash).
       - name: Wait until the new server is live
+        env:
+          SERVER_URL: ${{ vars.SERVER_URL }}
         run: |
-          if [ -z "${{ vars.SERVER_URL }}" ]; then
+          BASE="${SERVER_URL%/}"   # tolerate a trailing slash
+          if [ -z "$BASE" ]; then
             echo "::error::Repository variable SERVER_URL is not set"
             exit 1
           fi
           for i in $(seq 1 60); do
-            LIVE=$(curl -fsS --max-time 15 "${{ vars.SERVER_URL }}/api/health" | jq -r '.commit' || true)
+            LIVE=$(curl -fsS --max-time 15 "$BASE/api/health" | jq -r '.commit' || true)
             echo "attempt $i: live commit = ${LIVE:-<no response>}"
             if [ "$LIVE" = "${{ github.sha }}" ]; then
               echo "Server is live on ${{ github.sha }}"
