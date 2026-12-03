@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { Trash2, X, MoreVertical } from 'lucide-react';
 import type { User, ConversationSummary } from '../../types';
 import AccountMenu from './AccountMenu';
@@ -71,6 +71,15 @@ const Sidebar = ({
   // Deleting a conversation asks first, in an in-app dialog.
   const [pendingDelete, setPendingDelete] = useState<ConversationSummary | null>(null);
   const deleteReturnFocusRef = useRef<HTMLElement | null>(null);
+  // The row's "⋮" button is display:none until the row is hovered or has focus
+  // (see the `hidden group-hover:flex …` classes below), and a display:none
+  // element can't take focus. After the dialog closes the pointer is no longer
+  // over the row, so keep that row's button displayed until the dialog's
+  // focus-return has run; once focused, :focus-within keeps it visible.
+  const [revealRoomId, setRevealRoomId] = useState<string | null>(null);
+  useEffect(() => {
+    if (pendingDelete === null && revealRoomId !== null) setRevealRoomId(null);
+  }, [pendingDelete, revealRoomId]);
 
   return (
     <>
@@ -159,7 +168,7 @@ const Sidebar = ({
                     </span>
                     {unread[conversation.roomId] > 0 && <UnreadDot />}
                   </button>
-                  <div className={`${isMenuOpen || pendingDelete?.roomId === conversation.roomId ? 'flex' : 'hidden'} group-hover:flex group-focus-within:flex [@media(hover:none)]:flex items-center gap-1`}>
+                  <div className={`${isMenuOpen || revealRoomId === conversation.roomId ? 'flex' : 'hidden'} group-hover:flex group-focus-within:flex [@media(hover:none)]:flex items-center gap-1`}>
                     <div className="relative" ref={isMenuOpen ? menuRef : undefined}>
                       <button
                         ref={isMenuOpen ? menuTriggerRef : undefined}
@@ -191,6 +200,7 @@ const Sidebar = ({
                               e.stopPropagation();
                               deleteReturnFocusRef.current = menuTriggerRef.current;
                               setOpenMenuRoomId(null);
+                              setRevealRoomId(conversation.roomId);
                               setPendingDelete(conversation);
                             }}
                             className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50"

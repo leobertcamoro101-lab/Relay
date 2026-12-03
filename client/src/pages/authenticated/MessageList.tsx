@@ -107,8 +107,17 @@ const MessageList = ({
   // or the message list itself after a delete (the button's message is gone).
   const deleteReturnFocusRef = useRef<HTMLElement | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  // The "⋮" button's container is display:none until the message is hovered or
+  // has focus, and display:none can't take focus. Once the dialog closes the
+  // pointer is no longer over the message, so keep it displayed until the
+  // dialog's focus-return has run; :focus-within keeps it visible after that.
+  const [revealId, setRevealId] = useState<string | null>(null);
+  useEffect(() => {
+    if (pendingDeleteId === null && revealId !== null) setRevealId(null);
+  }, [pendingDeleteId, revealId]);
   const handleDelete = (id: string) => {
     deleteReturnFocusRef.current = menuTriggerRef.current;
+    setRevealId(id);
     setPendingDeleteId(id);
   };
   const confirmDelete = () => {
@@ -154,7 +163,7 @@ const MessageList = ({
 
               <div className="flex items-center gap-1">
                 {isMine && !isEditing && msg.id && (
-                  <div className="hidden group-hover:flex group-focus-within:flex [@media(hover:none)]:flex items-center gap-1">
+                  <div className={`${revealId === msg.id ? "flex" : "hidden"} group-hover:flex group-focus-within:flex [@media(hover:none)]:flex items-center gap-1`}>
                     {replyButton(msg)}
                     {onToggleReaction && (
                       <ReactionPicker onPick={(emoji) => onToggleReaction(msg.id!, emoji)} />
