@@ -20,6 +20,10 @@ const formatTime = (timestamp: number) =>
     minute: "2-digit",
   });
 
+// Touch screens have no hover, so message actions there appear on tap instead.
+const canHover = () =>
+  typeof window === "undefined" || !window.matchMedia || !window.matchMedia("(hover: none)").matches;
+
 const prefersReducedMotion = () =>
   typeof window.matchMedia === "function" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -112,6 +116,16 @@ const MessageList = ({
   // pointer is no longer over the message, so keep it displayed until the
   // dialog's focus-return has run; :focus-within keeps it visible after that.
   const [revealId, setRevealId] = useState<string | null>(null);
+  // Touch only: the message whose actions are showing after a tap.
+  const [tapRevealId, setTapRevealId] = useState<string | null>(null);
+  const handleLogClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (canHover()) return; // desktop uses :hover / :focus-within instead
+    const target = e.target as HTMLElement;
+    // Taps on controls (reply, react, ⋮, links, media) do their own thing.
+    if (target.closest("button, a, input, video, audio, [role='menuitem']")) return;
+    const id = (target.closest("[data-msg-id]") as HTMLElement | null)?.dataset.msgId ?? null;
+    setTapRevealId((prev) => (id && prev !== id ? id : null));
+  };
   useEffect(() => {
     if (pendingDeleteId === null && revealId !== null) setRevealId(null);
   }, [pendingDeleteId, revealId]);
@@ -130,7 +144,7 @@ const MessageList = ({
 
   return (
 
-    <div ref={logRef} tabIndex={-1} className="flex-1 overflow-y-auto p-4 space-y-2 focus:outline-none" role="log" aria-label="Messages" aria-live="polite">
+    <div ref={logRef} tabIndex={-1} className="flex-1 overflow-y-auto p-4 space-y-2 focus:outline-none" role="log" aria-label="Messages" aria-live="polite" onClick={handleLogClick}>
       {messages.map((msg, i) => {
         if (msg.type === "SYSTEM") {
           return (
@@ -153,6 +167,7 @@ const MessageList = ({
             } ${msg.id && msg.id === highlightId ? "bg-relay-accent/15" : ""}`}
           >
             <div
+              data-msg-id={msg.id}
               className={`group max-w-xs sm:max-w-md ${isMine ? "items-end" : "items-start"} flex flex-col`}
             >
               {!isMine && (
@@ -163,7 +178,7 @@ const MessageList = ({
 
               <div className="flex items-center gap-1">
                 {isMine && !isEditing && msg.id && (
-                  <div className={`${revealId === msg.id ? "flex" : "hidden"} group-hover:flex group-focus-within:flex [@media(hover:none)]:flex items-center gap-1`}>
+                  <div className={`${revealId === msg.id || tapRevealId === msg.id ? "flex" : "hidden"} group-hover:flex group-focus-within:flex items-center gap-1`}>
                     {replyButton(msg)}
                     {onToggleReaction && (
                       <ReactionPicker onPick={(emoji) => onToggleReaction(msg.id!, emoji)} />
@@ -255,7 +270,7 @@ const MessageList = ({
                 )}
 
                 {!isMine && msg.id && (onToggleReaction || onReply) && (
-                  <div className="hidden group-hover:flex group-focus-within:flex [@media(hover:none)]:flex items-center">
+                  <div className={`${tapRevealId === msg.id ? "flex" : "hidden"} group-hover:flex group-focus-within:flex items-center`}>
                     {onToggleReaction && (
                       <ReactionPicker align="left" onPick={(emoji) => onToggleReaction(msg.id!, emoji)} />
                     )}
