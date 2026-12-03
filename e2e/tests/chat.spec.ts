@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { loginAsNewUser } from "./fixtures";
+import { loginAsNewUser, MESSAGE_PLACEHOLDER, SEARCH_PLACEHOLDER } from "./fixtures";
 
 /** Hovers the message bubble containing `text` (the "⋮" options button is
  * only shown via a `group-hover` CSS rule — see MessageList.tsx — so it
@@ -24,7 +24,7 @@ test.describe("Real-time messaging", () => {
     await loginAsNewUser(pageB, request, { firstName: "Alan", lastName: "Turing" });
 
     const text = `Hello from ${userA.firstName} ${Date.now()}`;
-    await page.getByPlaceholder("Type a message...").fill(text);
+    await page.getByPlaceholder(MESSAGE_PLACEHOLDER).fill(text);
     await page.getByRole("button", { name: "Send" }).click();
 
     // Own message shows immediately...
@@ -54,7 +54,7 @@ test.describe("Direct messages", () => {
     // firstName+lastName text is only ever a substring of it, never an
     // exact match. Substring matching is safe now that every signed-up
     // user's name is timestamp-unique (see fixtures.ts).
-    await page.getByPlaceholder("Find people...").fill(userB.lastName);
+    await page.getByPlaceholder(SEARCH_PLACEHOLDER).fill(userB.lastName);
     await page.getByRole("button", { name: `${userB.firstName} ${userB.lastName}` }).click();
 
     // ChatInterface's DM header reads the *live* WebSocket "users" list for
@@ -65,7 +65,7 @@ test.describe("Direct messages", () => {
     // conversation too (the room id is deterministic from the two user
     // ids, so this always resolves to the one shared room) before the
     // header has anyone but userA to show.
-    await pageB.getByPlaceholder("Find people...").fill(userA.lastName);
+    await pageB.getByPlaceholder(SEARCH_PLACEHOLDER).fill(userA.lastName);
     await pageB.getByRole("button", { name: `${userA.firstName} ${userA.lastName}` }).click();
 
     await expect(page.getByRole("heading", { name: userB.wsUsername })).toBeVisible();
@@ -93,12 +93,12 @@ test.describe("Editing and deleting messages", () => {
     const original = `Original message ${Date.now()}`;
     const edited = `Edited message ${Date.now()}`;
 
-    await page.getByPlaceholder("Type a message...").fill(original);
+    await page.getByPlaceholder(MESSAGE_PLACEHOLDER).fill(original);
     await page.getByRole("button", { name: "Send" }).click();
     await expect(pageB.getByText(original, { exact: true })).toBeVisible();
 
     await openMessageMenu(page, original);
-    await page.getByRole("button", { name: "Edit" }).click();
+    await page.getByRole("menuitem", { name: /Edit/ }).click();
     // Once edit mode replaces the bubble's text with an <input>, a
     // hasText-based locator can no longer find it (the text it matched on
     // is gone) — scope by structure instead. MessageInput's own compose
@@ -128,13 +128,16 @@ test.describe("Editing and deleting messages", () => {
     await loginAsNewUser(pageB, request, { firstName: "Alan", lastName: "Turing" });
 
     const text = `Delete me ${Date.now()}`;
-    await page.getByPlaceholder("Type a message...").fill(text);
+    await page.getByPlaceholder(MESSAGE_PLACEHOLDER).fill(text);
     await page.getByRole("button", { name: "Send" }).click();
     await expect(pageB.getByText(text, { exact: true })).toBeVisible();
 
-    page.once("dialog", (dialog) => dialog.accept());
     await openMessageMenu(page, text);
-    await page.getByRole("button", { name: "Delete" }).click();
+    await page.getByRole("menuitem", { name: /Delete/ }).click();
+    // Deleting asks first, in an in-app dialog (not window.confirm).
+    const dialog = page.getByRole("alertdialog", { name: "Delete this message?" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Delete" }).click();
 
     await expect(page.getByText(text, { exact: true })).toHaveCount(0);
     await expect(pageB.getByText(text, { exact: true })).toHaveCount(0);
@@ -159,7 +162,7 @@ test.describe("Conversation management", () => {
     // Not exact: true — see the note in the "starting a DM" test above;
     // the result button's accessible name also carries the avatar's
     // fallback glyph, so only a substring match works.
-    await page.getByPlaceholder("Find people...").fill(userB.lastName);
+    await page.getByPlaceholder(SEARCH_PLACEHOLDER).fill(userB.lastName);
     await page.getByRole("button", { name: `${userB.firstName} ${userB.lastName}` }).click();
 
     // Unlike the "starting a DM" test, userB's browser is already closed
@@ -177,8 +180,11 @@ test.describe("Conversation management", () => {
     await conversationRow.hover();
     await conversationRow.getByRole("button", { name: `Options for ${userB.name}` }).click();
 
-    page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("button", { name: "Delete" }).click();
+    await page.getByRole("menuitem", { name: /Delete/ }).click();
+    // Deleting asks first, in an in-app dialog (not window.confirm).
+    const dialog = page.getByRole("alertdialog", { name: "Delete this conversation?" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Delete" }).click();
 
     await expect(
       page.getByRole("button", { name: `Options for ${userB.name}` }),

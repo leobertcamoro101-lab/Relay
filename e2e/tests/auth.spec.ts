@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { BASE_URL } from "./env";
-import { signupViaApi, uniqueEmail, VALID_PASSWORD } from "./fixtures";
+import { MESSAGE_PLACEHOLDER, signupViaApi, uniqueEmail, VALID_PASSWORD } from "./fixtures";
 
 test.describe("Signup", () => {
   test("lets a new user sign up and land in the chat", async ({ page }) => {
@@ -23,7 +23,7 @@ test.describe("Signup", () => {
     // WebSocket server are all wired together correctly end to end.
     await expect(page).toHaveURL(`${BASE_URL}/relay`);
     await expect(page.getByRole("heading", { name: "# general" })).toBeVisible();
-    await expect(page.getByPlaceholder("Type a message...")).toBeVisible();
+    await expect(page.getByPlaceholder(MESSAGE_PLACEHOLDER)).toBeVisible();
   });
 });
 

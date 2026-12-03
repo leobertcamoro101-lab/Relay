@@ -6,6 +6,11 @@ import { API_URL, BASE_URL } from "./env";
 // client/src/schemas/signup.ts and server/src/schemas/user-schemas.ts.
 export const VALID_PASSWORD = "E2eTest!123";
 
+// UI placeholder text. The app uses a real ellipsis character (…), not three
+// dots — keep these in one place so a copy change is a one-line fix here.
+export const MESSAGE_PLACEHOLDER = "Type a message…";
+export const SEARCH_PLACEHOLDER = "Find people…";
+
 let counter = 0;
 /** A unique-per-process email, so re-running the suite (or a retry) never
  * collides with a user created earlier in the same run. */

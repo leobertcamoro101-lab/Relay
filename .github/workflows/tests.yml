@@ -61,14 +61,12 @@ jobs:
   e2e-tests:
     name: E2E tests (Playwright)
     runs-on: ubuntu-latest
-    # Non-blocking while this suite is new and settling in: a flake here
-    # is surfaced (the job still runs and reports real pass/fail below)
-    # but never fails the whole workflow or the commit's checks, and
-    # `deploy` below doesn't `need` this job — so it can't hold up or
-    # break a real deploy. Once it's proven stable, drop
-    # `continue-on-error` and add `e2e-tests` to deploy's `needs` list to
-    # make it a real gate like the two jobs above.
-    continue-on-error: true
+    # A real gate: deploy-server below `needs` this job, so a failing E2E run
+    # holds back both deploys. (continue-on-error must stay off — it would
+    # make a failed run count as a success to anything that `needs` it.)
+    # Playwright retries once (see playwright.config.ts) to absorb flakes;
+    # if one still slips through, "Re-run failed jobs" in the Actions UI
+    # reruns just this job and then continues to the deploys.
 
     steps:
       - name: Checkout code
@@ -130,9 +128,9 @@ jobs:
   deploy-server:
     name: Deploy server (Render)
     runs-on: ubuntu-latest
-    needs: [server-tests, client-tests]
+    needs: [server-tests, client-tests, e2e-tests]
     # Only deploy on an actual push to main — never on pull requests, and
-    # never if either test job above failed (needs: already enforces this,
+    # never if any test job above failed (needs: already enforces this,
     # but the explicit success() check makes the gating unmistakable).
     if: github.ref == 'refs/heads/main' && github.event_name == 'push' && success()
 
@@ -144,7 +142,7 @@ jobs:
       # server is running. Wait until /api/health reports this commit (Render
       # sets RENDER_GIT_COMMIT) so the client below never ships ahead of its
       # server. Needs the SERVER_URL repository variable, e.g.
-      # https://your-service.onrender.com (no trailing slash).
+      # https://your-service.onrender.com (a trailing slash is tolerated).
       - name: Wait until the new server is live
         env:
           SERVER_URL: ${{ vars.SERVER_URL }}
