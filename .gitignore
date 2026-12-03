@@ -5,3 +5,8 @@ server/node_modules
 .env*
 
 Claude outputs
+
+# playwright
+cd e2e
+npx playwright test --ui
+npx playwright test

@@ -49,13 +49,14 @@ test.describe("Direct messages", () => {
     const pageB = await contextB.newPage();
     const userB = await loginAsNewUser(pageB, request, { firstName: "Alan", lastName: "Turing" });
 
-    // Not exact: true — the result button's accessible name includes the
+    // Search results are role="option" items in a listbox (UserSearch.tsx's
+    // combobox), not buttons. Not exact: true — the option's accessible name includes the
     // avatar's fallback glyph too (e.g. "? Alan Turing-..."), so the
     // firstName+lastName text is only ever a substring of it, never an
     // exact match. Substring matching is safe now that every signed-up
     // user's name is timestamp-unique (see fixtures.ts).
     await page.getByPlaceholder(SEARCH_PLACEHOLDER).fill(userB.lastName);
-    await page.getByRole("button", { name: `${userB.firstName} ${userB.lastName}` }).click();
+    await page.getByRole("option", { name: `${userB.firstName} ${userB.lastName}` }).click();
 
     // ChatInterface's DM header reads the *live* WebSocket "users" list for
     // the room (see ChatInterface.tsx's dmPartner/roomLabel), not the
@@ -66,7 +67,7 @@ test.describe("Direct messages", () => {
     // ids, so this always resolves to the one shared room) before the
     // header has anyone but userA to show.
     await pageB.getByPlaceholder(SEARCH_PLACEHOLDER).fill(userA.lastName);
-    await pageB.getByRole("button", { name: `${userA.firstName} ${userA.lastName}` }).click();
+    await pageB.getByRole("option", { name: `${userA.firstName} ${userA.lastName}` }).click();
 
     await expect(page.getByRole("heading", { name: userB.wsUsername })).toBeVisible();
     // ...and the sidebar's Direct Messages list picks up the new
@@ -163,7 +164,7 @@ test.describe("Conversation management", () => {
     // the result button's accessible name also carries the avatar's
     // fallback glyph, so only a substring match works.
     await page.getByPlaceholder(SEARCH_PLACEHOLDER).fill(userB.lastName);
-    await page.getByRole("button", { name: `${userB.firstName} ${userB.lastName}` }).click();
+    await page.getByRole("option", { name: `${userB.firstName} ${userB.lastName}` }).click();
 
     // Unlike the "starting a DM" test, userB's browser is already closed
     // here — there's no live WS presence, so the header would just show
