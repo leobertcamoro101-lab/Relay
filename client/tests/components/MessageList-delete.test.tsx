@@ -71,4 +71,28 @@ describe("Deleting a message", () => {
     expect(onDeleteMessage).not.toHaveBeenCalled();
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
+
+  it("returns focus to the message's options button when cancelled", async () => {
+    const { user } = setup();
+    await clickDelete(user);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.getByRole("button", { name: "Message options" })).toHaveFocus();
+  });
+
+  it("returns focus to the options button on Escape", async () => {
+    const { user } = setup();
+    await clickDelete(user);
+    await user.keyboard("{Escape}");
+
+    expect(screen.getByRole("button", { name: "Message options" })).toHaveFocus();
+  });
+
+  it("moves focus to the message list after a delete, not to the page body", async () => {
+    const { user } = setup();
+    await clickDelete(user);
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(screen.getByRole("log", { name: "Messages" })).toHaveFocus();
+  });
 });

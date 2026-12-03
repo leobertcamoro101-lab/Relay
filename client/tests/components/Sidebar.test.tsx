@@ -59,13 +59,19 @@ describe("Sidebar", () => {
     expect(screen.getByText("Unknown user")).toBeInTheDocument();
   });
 
-  it("opens the options menu and deletes a conversation", async () => {
+  it("opens the options menu and deletes a conversation after confirming", async () => {
     const props = renderSidebar();
     const user = userEvent.setup();
 
     await user.click(screen.getByLabelText("Options for Bea Bob"));
     const deleteButton = await screen.findByText("Delete");
     await user.click(deleteButton);
+
+    // The menu closes and an in-app dialog asks first; nothing is deleted yet.
+    expect(screen.getByRole("alertdialog", { name: "Delete this conversation?" })).toBeInTheDocument();
+    expect(props.onDeleteConversation).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
 
     expect(props.onDeleteConversation).toHaveBeenCalledWith("dm_a_b");
     expect(screen.queryByText("Delete")).not.toBeInTheDocument();

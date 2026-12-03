@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
 interface ConfirmDialogProps {
@@ -9,6 +9,8 @@ interface ConfirmDialogProps {
   cancelLabel?: string;
   /** Styles the confirm button as destructive (red). */
   danger?: boolean;
+  /** Element to focus on close. Use when the opener unmounts (e.g. a closed menu item). */
+  returnFocusRef?: RefObject<HTMLElement | null>;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -28,6 +30,7 @@ export default function ConfirmDialog({
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
   danger = false,
+  returnFocusRef,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -40,7 +43,13 @@ export default function ConfirmDialog({
     if (!open) return;
     const previouslyFocused = document.activeElement as HTMLElement | null;
     cancelRef.current?.focus();
-    return () => previouslyFocused?.focus?.();
+    return () => {
+      const preferred = returnFocusRef?.current;
+      const target = preferred?.isConnected ? preferred : previouslyFocused;
+      if (target?.isConnected) target.focus();
+    };
+    // returnFocusRef is a stable ref object; only (re)run on open/close.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   if (!open) return null;

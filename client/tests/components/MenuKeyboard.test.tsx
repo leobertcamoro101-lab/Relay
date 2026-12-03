@@ -182,11 +182,17 @@ describe("Conversation options menu keyboard support", () => {
     expect(trigger).toHaveFocus();
   });
 
-  it("deleting with Enter calls onDeleteConversation and does not also switch rooms", async () => {
+  it("deleting with the keyboard asks first, then calls onDeleteConversation", async () => {
     const { user, onDeleteConversation } = setup();
     screen.getByRole("button", { name: /Options for/ }).focus();
-    await user.keyboard("{Enter}");
+    await user.keyboard("{Enter}"); // open menu
+    await user.keyboard("{Enter}"); // choose Delete
 
+    // The dialog opens with Cancel focused; nothing is deleted yet.
+    expect(screen.getByRole("alertdialog", { name: "Delete this conversation?" })).toBeInTheDocument();
+    expect(onDeleteConversation).not.toHaveBeenCalled();
+
+    await user.tab(); // Cancel -> Delete
     await user.keyboard("{Enter}");
 
     expect(onDeleteConversation).toHaveBeenCalledWith("dm_a_b");

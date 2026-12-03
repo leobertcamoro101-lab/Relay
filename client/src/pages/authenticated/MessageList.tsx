@@ -103,9 +103,17 @@ const MessageList = ({
   // Deleting asks first, in an in-app dialog (window.confirm is unstyled, blocks
   // the page and is skipped by some embedded browsers).
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-  const handleDelete = (id: string) => setPendingDeleteId(id);
+  // Where focus goes when the dialog closes: back on the "⋮" button on cancel,
+  // or the message list itself after a delete (the button's message is gone).
+  const deleteReturnFocusRef = useRef<HTMLElement | null>(null);
+  const logRef = useRef<HTMLDivElement>(null);
+  const handleDelete = (id: string) => {
+    deleteReturnFocusRef.current = menuTriggerRef.current;
+    setPendingDeleteId(id);
+  };
   const confirmDelete = () => {
     if (pendingDeleteId) onDeleteMessage(pendingDeleteId);
+    deleteReturnFocusRef.current = logRef.current;
     setPendingDeleteId(null);
   };
 
@@ -113,7 +121,7 @@ const MessageList = ({
 
   return (
 
-    <div className="flex-1 overflow-y-auto p-4 space-y-2" role="log" aria-label="Messages" aria-live="polite">
+    <div ref={logRef} tabIndex={-1} className="flex-1 overflow-y-auto p-4 space-y-2 focus:outline-none" role="log" aria-label="Messages" aria-live="polite">
       {messages.map((msg, i) => {
         if (msg.type === "SYSTEM") {
           return (
@@ -184,7 +192,7 @@ const MessageList = ({
                           <button
                             type="button"
                             role="menuitem"
-                            onClick={() => { setOpenMessageId(null); handleDelete(msg.id!); }}
+                            onClick={() => { handleDelete(msg.id!); setOpenMessageId(null); }}
                             title="Delete message"
                             className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
                           >
@@ -283,6 +291,7 @@ const MessageList = ({
         message="This can't be undone."
         confirmLabel="Delete"
         danger
+        returnFocusRef={deleteReturnFocusRef}
         onConfirm={confirmDelete}
         onCancel={() => setPendingDeleteId(null)}
       />

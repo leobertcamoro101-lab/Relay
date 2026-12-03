@@ -17,7 +17,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("useConversations", () => {
@@ -67,8 +67,7 @@ describe("useConversations", () => {
     expect(switchRoom).toHaveBeenCalledWith("dm_new_room");
   });
 
-  it("confirms before deleting, and removes the conversation from the list", async () => {
-    vi.stubGlobal("confirm", () => true);
+  it("deletes the conversation and removes it from the list", async () => {
     sendRequest.mockResolvedValueOnce({ conversations: [{ roomId: "dm_a_b", otherUser: null }] });
     const switchRoom = vi.fn();
 
@@ -81,24 +80,33 @@ describe("useConversations", () => {
       await result.current.deleteConversation("dm_a_b");
     });
 
+    expect(sendRequest).toHaveBeenLastCalledWith(
+      expect.stringContaining("/conversations/dm_a_b"),
+      "DELETE",
+      null,
+      { Authorization: "Bearer tok" },
+    );
     expect(result.current.conversations).toHaveLength(0);
     // deleting the room you're currently in falls back to the fallback room
     expect(switchRoom).toHaveBeenCalledWith("general");
   });
 
-  it("does nothing if the user cancels the delete confirmation", async () => {
-    vi.stubGlobal("confirm", () => false);
+  it("deletes without asking: confirmation is the caller's job (Sidebar's dialog)", async () => {
+    const confirmSpy = vi.spyOn(window, "confirm");
     sendRequest.mockResolvedValueOnce({ conversations: [{ roomId: "dm_a_b", otherUser: null }] });
     const switchRoom = vi.fn();
 
-    const { result } = renderHook(() => useConversations("tok", "dm_a_b", switchRoom, "general"));
+    const { result } = renderHook(() => useConversations("tok", "general", switchRoom, "general"));
     await waitFor(() => expect(result.current.conversations).toHaveLength(1));
 
+    sendRequest.mockResolvedValueOnce({ message: "Conversation deleted." });
     await act(async () => {
       await result.current.deleteConversation("dm_a_b");
     });
 
-    expect(result.current.conversations).toHaveLength(1);
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(result.current.conversations).toHaveLength(0);
+    // not the current room, so no room switch
     expect(switchRoom).not.toHaveBeenCalled();
   });
 });

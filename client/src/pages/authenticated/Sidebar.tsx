@@ -1,7 +1,8 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { Trash2, X, MoreVertical } from 'lucide-react';
 import type { User, ConversationSummary } from '../../types';
 import AccountMenu from './AccountMenu';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import UserSearch from './UserSearch';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useMenuKeyboard } from '../../hooks/useMenuKeyboard';
@@ -66,6 +67,10 @@ const Sidebar = ({
     triggerRef: menuTriggerRef,
     onKeyDown: onMenuKeyDown,
   } = useMenuKeyboard(openMenuRoomId !== null, closeMenu);
+
+  // Deleting a conversation asks first, in an in-app dialog.
+  const [pendingDelete, setPendingDelete] = useState<ConversationSummary | null>(null);
+  const deleteReturnFocusRef = useRef<HTMLElement | null>(null);
 
   return (
     <>
@@ -154,7 +159,7 @@ const Sidebar = ({
                     </span>
                     {unread[conversation.roomId] > 0 && <UnreadDot />}
                   </button>
-                  <div className={`${isMenuOpen ? 'flex' : 'hidden'} group-hover:flex group-focus-within:flex [@media(hover:none)]:flex items-center gap-1`}>
+                  <div className={`${isMenuOpen || pendingDelete?.roomId === conversation.roomId ? 'flex' : 'hidden'} group-hover:flex group-focus-within:flex [@media(hover:none)]:flex items-center gap-1`}>
                     <div className="relative" ref={isMenuOpen ? menuRef : undefined}>
                       <button
                         ref={isMenuOpen ? menuTriggerRef : undefined}
@@ -184,8 +189,9 @@ const Sidebar = ({
                             role="menuitem"
                             onClick={(e) => {
                               e.stopPropagation();
+                              deleteReturnFocusRef.current = menuTriggerRef.current;
                               setOpenMenuRoomId(null);
-                              onDeleteConversation(conversation.roomId);
+                              setPendingDelete(conversation);
                             }}
                             className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
                           >
@@ -252,6 +258,24 @@ const Sidebar = ({
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Delete this conversation?"
+        message={
+          pendingDelete
+            ? `Your conversation with ${conversationLabel(pendingDelete)} will be deleted. This can't be undone.`
+            : undefined
+        }
+        confirmLabel="Delete"
+        danger
+        returnFocusRef={deleteReturnFocusRef}
+        onConfirm={() => {
+          if (pendingDelete) onDeleteConversation(pendingDelete.roomId);
+          setPendingDelete(null);
+        }}
+        onCancel={() => setPendingDelete(null)}
+      />
     </>
   );
 };

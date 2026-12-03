@@ -107,4 +107,33 @@ describe("ConfirmDialog", () => {
     );
     expect(opener).toHaveFocus();
   });
+
+  it("focuses returnFocusRef on close when given, instead of the prior element", async () => {
+    const target = document.createElement("button");
+    document.body.appendChild(target);
+    const ref = { current: target };
+    const { rerender, onConfirm, onCancel } = setup({ returnFocusRef: ref });
+
+    rerender(
+      <>
+        <button>opener</button>
+        <ConfirmDialog open={false} title="t" onConfirm={onConfirm} onCancel={onCancel} returnFocusRef={ref} />
+      </>
+    );
+
+    expect(target).toHaveFocus();
+    target.remove();
+  });
+
+  it("falls back to the prior element when returnFocusRef is detached", () => {
+    const ref = { current: document.createElement("button") }; // never attached
+    const { rerender, onConfirm, onCancel } = setup({ returnFocusRef: ref });
+    rerender(
+      <>
+        <button>opener</button>
+        <ConfirmDialog open={false} title="t" onConfirm={onConfirm} onCancel={onCancel} returnFocusRef={ref} />
+      </>
+    );
+    expect(ref.current).not.toHaveFocus();
+  });
 });

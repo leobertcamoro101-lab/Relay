@@ -6,6 +6,7 @@ import type { ConversationSummary } from "../types";
 // conversation, and deleting one. Pulled out of ChatInterface.tsx so that
 // component only has to deal with session lifecycle (connect/logout) and
 // rendering - this hook is the whole conversations subsystem.
+// deleteConversation deletes immediately; the caller (Sidebar) confirms first.
 export const useConversations = (
   token: string | null,
   currentRoom: string,
@@ -56,7 +57,6 @@ export const useConversations = (
   const deleteConversation = useCallback(
     async (roomId: string) => {
       if (!token) return;
-      if (!window.confirm("Delete this conversation? This can't be undone.")) return;
       try {
         await sendRequest(
           `${import.meta.env.VITE_BACKEND_URL}/conversations/${roomId}`,
