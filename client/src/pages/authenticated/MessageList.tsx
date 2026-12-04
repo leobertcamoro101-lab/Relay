@@ -114,7 +114,9 @@ const MessageList = ({
   // Touch only: the message whose actions are showing after a tap. (The action
   // buttons are visually hidden with "sr-only", not display:none, so they stay
   // in the accessibility tree and the Tab order: screen-reader and keyboard
-  // users can always reach them, and they appear on hover, focus, or tap.)
+  // users can always reach them, and they appear on hover, focus, or tap.
+  // sr-only is position:absolute, so the list below is `relative`: that keeps
+  // those hidden buttons inside the scroll area instead of stretching the page.)
   const [tapRevealId, setTapRevealId] = useState<string | null>(null);
   const handleLogClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (canHover()) return; // desktop uses :hover / :focus-within instead
@@ -138,7 +140,7 @@ const MessageList = ({
 
   return (
 
-    <div ref={logRef} tabIndex={-1} className="flex-1 overflow-y-auto p-4 space-y-2 focus:outline-none" role="log" aria-label="Messages" aria-live="polite" onClick={handleLogClick}>
+    <div ref={logRef} tabIndex={-1} className="relative flex-1 overflow-y-auto p-4 space-y-2 focus:outline-none" role="log" aria-label="Messages" aria-live="polite" onClick={handleLogClick}>
       {messages.map((msg, i) => {
         if (msg.type === "SYSTEM") {
           return (
