@@ -118,13 +118,16 @@ function ChatInterface() {
   // Waiting on the auto-connect
   if (status !== "connected" || !currentUser) {
     return (
-      <div className="h-screen flex items-center justify-center bg-relay-bg">
+      <div className="h-dvh flex items-center justify-center bg-relay-bg">
         <LoadingSpinner />
       </div>
     );
   }
+  // h-dvh, not h-screen: on phones 100vh is the height with the browser's
+  // address bar hidden, so the page ends up taller than what's visible and
+  // the header (with the logout button) can scroll out of view.
   return (
-    <div className="h-screen flex bg-relay-bg overflow-hidden">
+    <div className="h-dvh flex bg-relay-bg overflow-hidden">
       {/* Sidebar */}
       <Sidebar
         currentRoom={currentRoom}
