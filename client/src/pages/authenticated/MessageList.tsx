@@ -111,12 +111,10 @@ const MessageList = ({
   // or the message list itself after a delete (the button's message is gone).
   const deleteReturnFocusRef = useRef<HTMLElement | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
-  // The "⋮" button's container is display:none until the message is hovered or
-  // has focus, and display:none can't take focus. Once the dialog closes the
-  // pointer is no longer over the message, so keep it displayed until the
-  // dialog's focus-return has run; :focus-within keeps it visible after that.
-  const [revealId, setRevealId] = useState<string | null>(null);
-  // Touch only: the message whose actions are showing after a tap.
+  // Touch only: the message whose actions are showing after a tap. (The action
+  // buttons are visually hidden with "sr-only", not display:none, so they stay
+  // in the accessibility tree and the Tab order: screen-reader and keyboard
+  // users can always reach them, and they appear on hover, focus, or tap.)
   const [tapRevealId, setTapRevealId] = useState<string | null>(null);
   const handleLogClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (canHover()) return; // desktop uses :hover / :focus-within instead
@@ -126,12 +124,8 @@ const MessageList = ({
     const id = (target.closest("[data-msg-id]") as HTMLElement | null)?.dataset.msgId ?? null;
     setTapRevealId((prev) => (id && prev !== id ? id : null));
   };
-  useEffect(() => {
-    if (pendingDeleteId === null && revealId !== null) setRevealId(null);
-  }, [pendingDeleteId, revealId]);
   const handleDelete = (id: string) => {
     deleteReturnFocusRef.current = menuTriggerRef.current;
-    setRevealId(id);
     setPendingDeleteId(id);
   };
   const confirmDelete = () => {
@@ -178,7 +172,7 @@ const MessageList = ({
 
               <div className="flex items-center gap-1">
                 {isMine && !isEditing && msg.id && (
-                  <div className={`${revealId === msg.id || tapRevealId === msg.id ? "flex" : "hidden"} group-hover:flex group-focus-within:flex items-center gap-1`}>
+                  <div className={`flex items-center gap-1 ${tapRevealId === msg.id ? "" : "sr-only"} group-hover:not-sr-only group-focus-within:not-sr-only`}>
                     {replyButton(msg)}
                     {onToggleReaction && (
                       <ReactionPicker onPick={(emoji) => onToggleReaction(msg.id!, emoji)} />
@@ -270,7 +264,7 @@ const MessageList = ({
                 )}
 
                 {!isMine && msg.id && (onToggleReaction || onReply) && (
-                  <div className={`${tapRevealId === msg.id ? "flex" : "hidden"} group-hover:flex group-focus-within:flex items-center`}>
+                  <div className={`flex items-center ${tapRevealId === msg.id ? "" : "sr-only"} group-hover:not-sr-only group-focus-within:not-sr-only`}>
                     {onToggleReaction && (
                       <ReactionPicker align="left" onPick={(emoji) => onToggleReaction(msg.id!, emoji)} />
                     )}
