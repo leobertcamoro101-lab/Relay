@@ -9,6 +9,13 @@ import { useMenuKeyboard } from '../../hooks/useMenuKeyboard';
 
 const ROOMS = ['general', 'tech', 'random'];
 
+// Touch screens have no hover. There, a conversation's "⋮" shows for the open
+// conversation, or after pressing and holding a row (tapping a row opens it).
+const canHover = () =>
+  typeof window === 'undefined' || !window.matchMedia || !window.matchMedia('(hover: none)').matches;
+const LONG_PRESS_MS = 500;
+const LONG_PRESS_SLOP_PX = 10; // finger drift that cancels a press (it's a scroll)
+
 interface SidebarProps {
   currentRoom: string;
   onlineCount: number;
@@ -71,15 +78,46 @@ const Sidebar = ({
   // Deleting a conversation asks first, in an in-app dialog.
   const [pendingDelete, setPendingDelete] = useState<ConversationSummary | null>(null);
   const deleteReturnFocusRef = useRef<HTMLElement | null>(null);
-  // The row's "⋮" button is display:none until the row is hovered or has focus
-  // (see the `hidden group-hover:flex …` classes below), and a display:none
-  // element can't take focus. After the dialog closes the pointer is no longer
-  // over the row, so keep that row's button displayed until the dialog's
-  // focus-return has run; once focused, :focus-within keeps it visible.
-  const [revealRoomId, setRevealRoomId] = useState<string | null>(null);
+
+  // Touch: the row whose "⋮" is showing after a press-and-hold.
+  const [heldRoomId, setHeldRoomId] = useState<string | null>(null);
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pressStart = useRef<{ x: number; y: number } | null>(null);
+  const suppressNextClick = useRef(false); // the click that ends a long press must not open the row
+  const cancelPress = useCallback(() => {
+    if (pressTimer.current) clearTimeout(pressTimer.current);
+    pressTimer.current = null;
+    pressStart.current = null;
+  }, []);
+  const startPress = (e: React.PointerEvent, roomId: string) => {
+    suppressNextClick.current = false; // each new press starts clean
+    // Real browsers always report pointerType; if one doesn't, fall back to
+    // "is this a no-hover (touch) device" so long-press still works there.
+    const isTouch = e.pointerType ? e.pointerType === 'touch' || e.pointerType === 'pen' : !canHover();
+    if (!isTouch) return;
+    cancelPress();
+    pressStart.current = { x: e.clientX, y: e.clientY };
+    pressTimer.current = setTimeout(() => {
+      suppressNextClick.current = true;
+      setHeldRoomId(roomId);
+      pressTimer.current = null;
+    }, LONG_PRESS_MS);
+  };
+  const movePress = (e: React.PointerEvent) => {
+    const s = pressStart.current;
+    if (s && Math.hypot(e.clientX - s.x, e.clientY - s.y) > LONG_PRESS_SLOP_PX) cancelPress();
+  };
+  useEffect(() => cancelPress, [cancelPress]);
+  // Touching anywhere outside the held row hides its "⋮" again.
   useEffect(() => {
-    if (pendingDelete === null && revealRoomId !== null) setRevealRoomId(null);
-  }, [pendingDelete, revealRoomId]);
+    if (heldRoomId === null) return;
+    const onDown = (e: PointerEvent) => {
+      const row = (e.target as HTMLElement).closest('[data-room-id]') as HTMLElement | null;
+      if (row?.dataset.roomId !== heldRoomId) setHeldRoomId(null);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [heldRoomId]);
 
   return (
     <>
@@ -146,15 +184,33 @@ const Sidebar = ({
               const label = conversationLabel(conversation);
               const isActive = conversation.roomId === currentRoom;
               const isMenuOpen = conversation.roomId === openMenuRoomId;
+              // Visible: menu open, held (touch), or the open conversation on touch.
+              const showOptions =
+                isMenuOpen || heldRoomId === conversation.roomId || (!canHover() && isActive);
               return (
                 <div
                   key={conversation.roomId}
-                  className={`group w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors mb-1 cursor-pointer ${
+                  data-room-id={conversation.roomId}
+                  className={`group relative w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors mb-1 cursor-pointer ${
                     isActive
                       ? 'bg-relay-accent/12 text-relay-accent-ink font-medium'
                       : 'text-relay-ink-muted hover:bg-relay-hover hover:text-relay-ink'
                   }`}
-                  onClick={() => onSwitchRoom(conversation.roomId)}
+                  onClick={() => {
+                    if (suppressNextClick.current) {
+                      suppressNextClick.current = false; // end of a long press, not a tap
+                      return;
+                    }
+                    onSwitchRoom(conversation.roomId);
+                  }}
+                  onPointerDown={(e) => startPress(e, conversation.roomId)}
+                  onPointerMove={movePress}
+                  onPointerUp={cancelPress}
+                  onPointerCancel={cancelPress}
+                  onPointerLeave={cancelPress}
+                  onContextMenu={(e) => {
+                    if (!canHover()) e.preventDefault(); // no browser long-press menu on touch
+                  }}
                 >
                   {/* Real button for keyboard/screen readers; its click bubbles to the row's onClick,
                       so mouse users can still click anywhere on the row. Not nested around the options button. */}
@@ -168,7 +224,8 @@ const Sidebar = ({
                     </span>
                     {unread[conversation.roomId] > 0 && <UnreadDot />}
                   </button>
-                  <div className={`${isMenuOpen || revealRoomId === conversation.roomId ? 'flex' : 'hidden'} group-hover:flex group-focus-within:flex [@media(hover:none)]:flex items-center gap-1`}>
+                  {/* sr-only (not display:none) when hidden: stays reachable by keyboard and screen readers. */}
+                  <div className={`flex items-center gap-1 ${showOptions ? '' : 'sr-only'} group-hover:not-sr-only group-focus-within:not-sr-only`}>
                     <div className="relative" ref={isMenuOpen ? menuRef : undefined}>
                       <button
                         ref={isMenuOpen ? menuTriggerRef : undefined}
@@ -200,7 +257,6 @@ const Sidebar = ({
                               e.stopPropagation();
                               deleteReturnFocusRef.current = menuTriggerRef.current;
                               setOpenMenuRoomId(null);
-                              setRevealRoomId(conversation.roomId);
                               setPendingDelete(conversation);
                             }}
                             className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
