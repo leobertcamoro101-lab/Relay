@@ -135,12 +135,18 @@ function ChatInterface() {
         currentRoom={currentRoom}
         onlineCount={onlineCount}
         users={users}
-        onSwitchRoom={switchRoom}
+        onSwitchRoom={(room) => {
+          switchRoom(room);
+          setSidebarOpen(false); // on phones the drawer gets out of the way once you've picked a chat
+        }}
         currentUser={currentUser}
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         conversations={conversations}
-        onStartConversation={handleStartConversation}
+        onStartConversation={(userId) => {
+          handleStartConversation(userId);
+          setSidebarOpen(false);
+        }}
         onDeleteConversation={handleDeleteConversation}
         unread={unreadRooms}
         activity={roomActivity}

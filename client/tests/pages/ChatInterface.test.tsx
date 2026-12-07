@@ -159,6 +159,37 @@ describe("Sidebar open/close wiring", () => {
       expect(container.querySelector(".bg-black\\/50")).not.toBeInTheDocument();
     });
   });
+
+  it("closes the drawer after you pick a room", async () => {
+    const switchRoom = vi.fn();
+    vi.mocked(useWebSocket).mockReturnValue(baseWebSocketReturn({ switchRoom }));
+    const { container } = renderChatInterface();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByLabelText("Open menu"));
+    expect(container.querySelector(".bg-black\\/50")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "# tech" }));
+
+    expect(switchRoom).toHaveBeenCalledWith("tech");
+    expect(container.querySelector(".bg-black\\/50")).not.toBeInTheDocument();
+  });
+
+  it("closes the drawer after you start a conversation from the online list", async () => {
+    const startConversation = vi.fn();
+    vi.mocked(useWebSocket).mockReturnValue(
+      baseWebSocketReturn({ users: [currentUser, { id: "bea", username: "Bea" }] })
+    );
+    vi.mocked(useConversations).mockReturnValue(baseConversationsReturn({ startConversation }));
+    const { container } = renderChatInterface();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByLabelText("Open menu"));
+    await user.click(screen.getByRole("button", { name: /Bea/ }));
+
+    expect(startConversation).toHaveBeenCalledWith("bea");
+    expect(container.querySelector(".bg-black\\/50")).not.toBeInTheDocument();
+  });
 });
 
 describe("Logout", () => {
