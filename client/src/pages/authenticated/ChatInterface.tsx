@@ -4,6 +4,7 @@ import {
   useRef,
   useState
  } from "react";
+import { useIsDesktop } from '../../hooks/useIsDesktop';
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../context/auth-context";
 import { useWebSocket } from "../../hooks/useWebSocket";
@@ -23,6 +24,7 @@ function ChatInterface() {
   const navigate = useNavigate();
   const { logout, token } = useContext(AuthContext);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const isDesktop = useIsDesktop();
   const [replyingTo, setReplyingTo] = useState<ReplyPreview | null>(null);
 
   const handleLogout = () => {
@@ -145,13 +147,14 @@ function ChatInterface() {
       />
 
       {/* Chat area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* inert while the mobile drawer is open: keeps Tab and screen readers inside it */}
+      <div className="flex-1 flex flex-col min-w-0" inert={sidebarOpen && !isDesktop}>
         {/* Header */}
         <div className="bg-relay-surface border-b border-relay-border px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
           <button
             onClick={() => setSidebarOpen(true)}
-            className="relative md:hidden text-relay-ink-subtle hover:text-relay-ink transition-colors"
+            className="relative md:hidden -m-2 p-2 rounded-lg text-relay-ink-subtle hover:text-relay-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-relay-accent"
             aria-label="Open menu"
           >
             <svg

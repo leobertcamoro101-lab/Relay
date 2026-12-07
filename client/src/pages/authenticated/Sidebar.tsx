@@ -6,6 +6,10 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import UserSearch from './UserSearch';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useMenuKeyboard } from '../../hooks/useMenuKeyboard';
+import { useIsDesktop } from '../../hooks/useIsDesktop';
+
+// Visible keyboard focus for plain buttons (WCAG 2.4.7).
+const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-relay-accent';
 
 const ROOMS = ['general', 'tech', 'random'];
 
@@ -119,6 +123,33 @@ const Sidebar = ({
     return () => document.removeEventListener('pointerdown', onDown);
   }, [heldRoomId]);
 
+  // Below md the sidebar is a drawer. When closed it must be inert (it is only
+  // slid off-screen, so its buttons would otherwise stay in the Tab order).
+  // When open it behaves as a modal: Escape closes it, focus moves in, and
+  // returns to whatever opened it.
+  const isDesktop = useIsDesktop();
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const drawerOpener = useRef<HTMLElement | null>(null);
+  const modalOpen = isOpen && !isDesktop;
+  useEffect(() => {
+    if (!modalOpen) return;
+    drawerOpener.current = document.activeElement as HTMLElement | null;
+    closeButtonRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      // Escape closes the drawer, but not a menu or dialog open inside it.
+      if (e.key === 'Escape' && !e.defaultPrevented && !drawerRef.current?.querySelector('[role="menu"], [role="alertdialog"]')) {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      const opener = drawerOpener.current;
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [modalOpen, onClose]);
+
   return (
     <>
       {/* Mobile backdrop */}
@@ -130,6 +161,11 @@ const Sidebar = ({
       )}
 
       <div
+        ref={drawerRef}
+        inert={!isOpen && !isDesktop}
+        role={isDesktop ? undefined : 'dialog'}
+        aria-modal={modalOpen ? true : undefined}
+        aria-label={isDesktop ? undefined : 'Menu'}
         className={`fixed md:static inset-y-0 left-0 z-40 w-56 bg-relay-surface border-r border-relay-border flex flex-col transform transition-transform md:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
@@ -141,8 +177,9 @@ const Sidebar = ({
             <p className="text-relay-accent-ink font-mono text-xs">WebSocket</p>
           </div>
           <button
+            ref={closeButtonRef}
             onClick={onClose}
-            className="md:hidden text-relay-ink-subtle hover:text-relay-ink transition-colors"
+            className={`md:hidden -m-2 p-2.5 rounded-lg text-relay-ink-subtle hover:text-relay-ink transition-colors ${FOCUS_RING}`}
             aria-label="Close menu"
           >
             <X size={20} />
@@ -161,7 +198,7 @@ const Sidebar = ({
                   room === currentRoom
                     ? 'bg-relay-accent/12 text-relay-accent-ink font-medium'
                     : 'text-relay-ink-muted hover:bg-relay-hover hover:text-relay-ink'
-                } ${unread[room] ? 'font-semibold text-relay-ink' : ''}`}
+                } ${unread[room] ? 'font-semibold text-relay-ink' : ''} ${FOCUS_RING}`}
               >
                 <span className="flex-1 truncate"># {room}</span>
                 {unread[room] > 0 && <UnreadDot />}
@@ -217,7 +254,7 @@ const Sidebar = ({
                   <button
                     type="button"
                     aria-current={isActive ? 'true' : undefined}
-                    className="flex flex-1 min-w-0 items-center gap-2 text-left rounded-lg"
+                    className={`flex flex-1 min-w-0 items-center gap-2 text-left rounded-lg ${FOCUS_RING}`}
                   >
                     <span className={`truncate flex-1 ${!conversation.otherUser ? 'italic text-relay-ink-subtle' : ''} ${unread[conversation.roomId] ? 'font-semibold text-relay-ink' : ''}`}>
                       {label}
@@ -238,7 +275,7 @@ const Sidebar = ({
                         }}
                         title="Conversation options"
                         aria-label={`Options for ${label}`}
-                        className="p-1 rounded-full text-relay-ink-subtle hover:text-relay-ink hover:bg-relay-hover shrink-0"
+                        className={`p-2.5 -my-2 rounded-full text-relay-ink-subtle hover:text-relay-ink hover:bg-relay-hover shrink-0 ${FOCUS_RING}`}
                       >
                         <MoreVertical size={14} />
                       </button>
@@ -295,7 +332,7 @@ const Sidebar = ({
                     }
                   }}
                   className={`flex items-center gap-2 px-3 py-1.5 rounded-xl ${
-                    isMe ? '' : 'cursor-pointer hover:bg-relay-hover'
+                    isMe ? '' : `cursor-pointer hover:bg-relay-hover ${FOCUS_RING}`
                   }`}
                   title={isMe ? undefined : `Message ${user.username}`}
                 >

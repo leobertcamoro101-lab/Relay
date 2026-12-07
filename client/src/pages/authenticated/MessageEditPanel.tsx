@@ -87,7 +87,7 @@ export default function MessageEditPanel({
           }}
           placeholder={message.attachment ? "Caption (optional)" : undefined}
           maxLength={500}
-          className="px-3 py-1.5 rounded-xl text-sm bg-relay-surface text-relay-ink border border-relay-border focus:outline-none focus:border-relay-accent"
+          className="px-3 py-1.5 rounded-xl text-sm bg-relay-surface text-relay-ink border border-relay-border focus:outline-none focus:border-relay-accent focus-visible:ring-2 focus-visible:ring-relay-accent"
         />
         <button
           type="button"

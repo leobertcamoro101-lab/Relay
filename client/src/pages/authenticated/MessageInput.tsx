@@ -244,7 +244,7 @@ const MessageInput = ({ onSend, onTyping, replyingTo, onCancelReply }: MessageIn
           maxLength={500}
           autoComplete="off"
           className="flex-1 bg-relay-hover border border-relay-border text-relay-ink text-sm
-                     rounded-xl px-4 py-2.5 outline-none focus:border-relay-accent
+                     rounded-xl px-4 py-2.5 outline-none focus:border-relay-accent focus-visible:ring-2 focus-visible:ring-relay-accent
                      transition-colors placeholder-relay-ink-subtle"
         />
         <button
