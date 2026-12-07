@@ -73,7 +73,7 @@ export default function AttachmentPreview({
       <FileIcon size={20} className="shrink-0" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{attachment.name}</span>
-        <span className={`block text-xs ${isMine ? "text-white/70" : "text-relay-ink-subtle"}`}>
+        <span className={`block text-xs ${isMine ? "text-white/90" : "text-relay-ink-subtle"}`}>
           {formatFileSize(attachment.size)}
         </span>
       </span>

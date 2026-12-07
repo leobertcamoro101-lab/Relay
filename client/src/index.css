@@ -8,9 +8,9 @@
   --color-relay-ink: #221f1c;
   --color-relay-ink-muted: #57524b;
   --color-relay-ink-subtle: #6f695f;
-  --color-relay-accent: #0d9488;
-  --color-relay-accent-ink: #0f766e;
-  --color-relay-online: #16a34a;
+  --color-relay-accent: #0f766e;
+  --color-relay-accent-ink: #115e59;
+  --color-relay-online: #15803d;
 }
 body {
   font-family: "Segoe UI", system-ui, sans-serif;
