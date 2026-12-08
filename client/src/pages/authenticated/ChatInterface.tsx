@@ -154,7 +154,7 @@ function ChatInterface() {
 
       {/* Chat area */}
       {/* inert while the mobile drawer is open: keeps Tab and screen readers inside it */}
-      <div className="flex-1 flex flex-col min-w-0" inert={sidebarOpen && !isDesktop}>
+      <main className="flex-1 flex flex-col min-w-0" inert={sidebarOpen && !isDesktop}>
         {/* Header */}
         <div className="bg-relay-surface border-b border-relay-border px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -236,7 +236,7 @@ function ChatInterface() {
           replyingTo={replyingTo}
           onCancelReply={() => setReplyingTo(null)}
         />
-      </div>
+      </main>
     </div>
   );
 }

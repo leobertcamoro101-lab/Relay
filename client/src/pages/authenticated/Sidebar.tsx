@@ -160,12 +160,12 @@ const Sidebar = ({
         />
       )}
 
-      <div
+      <aside
         ref={drawerRef}
         inert={!isOpen && !isDesktop}
         role={isDesktop ? undefined : 'dialog'}
         aria-modal={modalOpen ? true : undefined}
-        aria-label={isDesktop ? undefined : 'Menu'}
+        aria-label={isDesktop ? 'Rooms and conversations' : 'Menu'}
         className={`fixed md:static inset-y-0 left-0 z-40 w-56 bg-relay-surface border-r border-relay-border flex flex-col transform transition-transform md:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
@@ -360,7 +360,7 @@ const Sidebar = ({
             </span>
           </div>
         </div>
-      </div>
+      </aside>
 
       <ConfirmDialog
         open={pendingDelete !== null}

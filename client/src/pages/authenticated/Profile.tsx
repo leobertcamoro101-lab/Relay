@@ -58,7 +58,7 @@ const Profile = () => {
   if (!profile) return null;
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-relay-bg">
+    <main className="min-h-screen flex items-center justify-center px-4 bg-relay-bg">
       <div className="w-full max-w-md">
       <Link
         to="/relay"
@@ -100,7 +100,7 @@ const Profile = () => {
         </div>
       </Card>
       </div>
-    </div>
+    </main>
   );
 };
 

@@ -134,6 +134,16 @@ describe("Connection gate", () => {
   });
 });
 
+describe("Landmarks", () => {
+  it("has one main region (the chat) and a labelled sidebar region", () => {
+    renderChatInterface();
+
+    const main = screen.getByRole("main");
+    expect(main).toContainElement(screen.getByTestId("message-list"));
+    expect(screen.getByRole("complementary", { name: "Rooms and conversations" })).toBeInTheDocument();
+  });
+});
+
 describe("Sidebar open/close wiring", () => {
   it("opens the sidebar when the header menu button is clicked", async () => {
     const { container } = renderChatInterface();

@@ -54,7 +54,7 @@ const Signup = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-relay-bg pb-4">
+    <main className="min-h-screen flex items-center justify-center px-4 bg-relay-bg pb-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <p className="text-5xl mb-3" aria-hidden="true">💬</p>
@@ -164,7 +164,7 @@ const Signup = () => {
           </p>
           </Card>
       </div>
-    </div>
+    </main>
   );
 };
 

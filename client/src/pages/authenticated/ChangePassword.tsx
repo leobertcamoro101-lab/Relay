@@ -50,7 +50,7 @@ const ChangePassword = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-relay-bg pb-4">
+    <main className="min-h-screen flex items-center justify-center px-4 bg-relay-bg pb-4">
       <div className="w-full max-w-md">
         <button
           onClick={() => navigate("/profile")}
@@ -130,7 +130,7 @@ const ChangePassword = () => {
           )}
         </Card>
       </div>
-    </div>
+    </main>
   );
 };
 
