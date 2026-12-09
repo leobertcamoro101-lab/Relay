@@ -1,5 +1,5 @@
 import { File as FileIcon, Download } from "lucide-react";
-import { formatFileSize } from "../../utils/attachments";
+import { formatFileSize, previewImageUrl } from "../../utils/attachments";
 import type { MessageAttachment } from "../../types";
 
 // Renders an attachment inside a message bubble: inline preview for images
@@ -21,7 +21,7 @@ export default function AttachmentPreview({
           // Real dimensions: width/height give the browser the aspect ratio up
           // front (no layout jump), and the image is shown whole, never cropped.
           <img
-            src={attachment.url}
+            src={previewImageUrl(attachment.url)}
             alt={attachment.name}
             width={width}
             height={height}
@@ -33,7 +33,7 @@ export default function AttachmentPreview({
           // Older messages (and any upload the server couldn't measure) have no
           // size, so fall back to a fixed-height frame that still reserves space.
           <img
-            src={attachment.url}
+            src={previewImageUrl(attachment.url)}
             alt={attachment.name}
             className="h-64 w-full bg-relay-hover object-cover"
             loading="lazy"

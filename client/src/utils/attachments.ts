@@ -60,3 +60,17 @@ export function pixelSize(data: { width?: unknown; height?: unknown }): { width?
     ? { width, height }
     : {};
 }
+
+// Message images are shown at most ~400px wide (about 800px on a high-density
+// phone), but the uploads can be full screenshots. For Cloudinary images, ask
+// for a resized, modern-format copy (WebP/AVIF where the browser supports it)
+// for the inline preview. The link around the image still opens the original.
+const CLOUDINARY_IMAGE_UPLOAD = "://res.cloudinary.com/";
+const PREVIEW_WIDTH = 800;
+
+export function previewImageUrl(url: string): string {
+  if (!url.includes(CLOUDINARY_IMAGE_UPLOAD) || !url.includes("/image/upload/")) return url;
+  // Already carries a transformation we added: leave it alone.
+  if (url.includes(`/image/upload/f_auto,q_auto,c_limit,w_${PREVIEW_WIDTH}/`)) return url;
+  return url.replace("/image/upload/", `/image/upload/f_auto,q_auto,c_limit,w_${PREVIEW_WIDTH}/`);
+}
