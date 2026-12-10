@@ -112,7 +112,7 @@ const EditProfile = () => {
         </button>
         <Card>
           {(serverError || error) && (
-            <p role="alert" className="text-red-600 text-sm text-center mb-4">
+            <p role="alert" className="text-relay-danger text-sm text-center mb-4">
               {serverError ?? error}
             </p>
           )}

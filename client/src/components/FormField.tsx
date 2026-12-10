@@ -34,7 +34,7 @@ const FormField = ({ label, error, hint, children }: FormFieldProps) => {
       {field}
       {hint && !error && <p className="text-relay-ink-subtle text-xs mt-1">{hint}</p>}
       {error && (
-        <p id={errorId} className="text-red-600 text-xs mt-1">
+        <p id={errorId} className="text-relay-danger text-xs mt-1">
           <span aria-hidden="true">⚠️</span> {error.message}
         </p>
       )}

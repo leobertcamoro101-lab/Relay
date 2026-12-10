@@ -51,7 +51,7 @@ const FilePicker = ({
     <label
       title={title ?? label}
       className={`inline-flex cursor-pointer items-center justify-center rounded-md
-                  has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-relay-accent
+                  has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-relay-ring
                   has-[:focus-visible]:ring-offset-2 has-[:disabled]:cursor-not-allowed
                   has-[:disabled]:opacity-50 ${className}`}
     >

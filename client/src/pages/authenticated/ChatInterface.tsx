@@ -160,7 +160,7 @@ function ChatInterface() {
           <div className="flex items-center gap-3">
           <button
             onClick={() => setSidebarOpen(true)}
-            className="relative md:hidden -m-2 p-2 rounded-lg text-relay-ink-subtle hover:text-relay-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-relay-accent"
+            className="relative md:hidden -m-2 p-2 rounded-lg text-relay-ink-subtle hover:text-relay-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-relay-ring"
             aria-label="Open menu"
           >
             <svg

@@ -63,7 +63,7 @@ const Signup = () => {
         </div>
         <Card>
           {serverError && (
-            <p role="alert" className="text-red-600 text-sm text-center mb-4">
+            <p role="alert" className="text-relay-danger text-sm text-center mb-4">
               {serverError}
             </p>
           )}
@@ -137,7 +137,7 @@ const Signup = () => {
 
           {/* Zod lesson callout */}
           {/* <div className="bg-relay-accent/5 border border-relay-accent/20 rounded-xl p-3">
-            <p className="font-mono text-relay-accent-ink text-xs mb-1">
+            <p className="font-mono text-relay-accent-text text-xs mb-1">
               // Zod concepts in this step:
             </p>
             <p className="text-relay-ink-subtle text-xs font-mono">
@@ -158,7 +158,7 @@ const Signup = () => {
         
         <p className="text-center text-relay-ink-subtle text-sm mt-6">
             Already have an account?{' '}
-            <Link to="/" className="text-relay-accent hover:text-relay-accent-ink font-medium">
+            <Link to="/" className="text-relay-accent-text hover:text-relay-accent-text font-medium">
               Login
             </Link> 
           </p>

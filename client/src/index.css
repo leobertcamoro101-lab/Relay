@@ -8,14 +8,59 @@
   --color-relay-ink: #221f1c;
   --color-relay-ink-muted: #57524b;
   --color-relay-ink-subtle: #6f695f;
+  /* Buttons, sent bubbles: always carries white text, so it stays one dark teal in both themes. */
   --color-relay-accent: #0f766e;
-  --color-relay-accent-ink: #115e59;
+  --color-relay-accent-ink: #115e59; /* hover state of the above */
+  /* Teal used as TEXT / links on the page background. */
+  --color-relay-accent-text: #115e59;
+  /* Focus rings and active borders. */
+  --color-relay-ring: #0f766e;
   --color-relay-online: #15803d;
+  --color-relay-danger: #b91c1c;
+  --color-relay-danger-soft: #fef2f2;
 }
+
+/* Dark theme. Applied when the user picks it (data-theme="dark"), or when the
+   device prefers dark and the user has not forced light. Every text/background
+   pair here was checked for WCAG AA (4.5:1) contrast. */
+:root {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-relay-bg: #141210;
+  --color-relay-surface: #1c1a17;
+  --color-relay-border: #35312c;
+  --color-relay-hover: #272420;
+  --color-relay-ink: #f3efe9;
+  --color-relay-ink-muted: #cbc4ba;
+  --color-relay-ink-subtle: #a39c92;
+  --color-relay-accent-text: #5eead4;
+  --color-relay-ring: #2dd4bf;
+  --color-relay-online: #4ade80;
+  --color-relay-danger: #f87171;
+  --color-relay-danger-soft: #3a1f1f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-relay-bg: #141210;
+    --color-relay-surface: #1c1a17;
+    --color-relay-border: #35312c;
+    --color-relay-hover: #272420;
+    --color-relay-ink: #f3efe9;
+    --color-relay-ink-muted: #cbc4ba;
+    --color-relay-ink-subtle: #a39c92;
+    --color-relay-accent-text: #5eead4;
+    --color-relay-ring: #2dd4bf;
+    --color-relay-online: #4ade80;
+    --color-relay-danger: #f87171;
+    --color-relay-danger-soft: #3a1f1f;
+  }
+}
+
 body {
   font-family: "Segoe UI", system-ui, sans-serif;
-  /* background: #0a0a0f;
-  color: #e2e8f0; */
   background: var(--color-relay-bg);
   color: var(--color-relay-ink);
   margin: 0;

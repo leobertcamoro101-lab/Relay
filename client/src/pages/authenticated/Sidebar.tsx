@@ -9,7 +9,7 @@ import { useMenuKeyboard } from '../../hooks/useMenuKeyboard';
 import { useIsDesktop } from '../../hooks/useIsDesktop';
 
 // Visible keyboard focus for plain buttons (WCAG 2.4.7).
-const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-relay-accent';
+const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-relay-ring';
 
 const ROOMS = ['general', 'tech', 'random'];
 
@@ -174,7 +174,7 @@ const Sidebar = ({
         <div className="p-4 border-b border-relay-border flex items-center justify-between">
           <div>
             <h1 className="text-relay-ink font-bold"><span aria-hidden="true">💬</span> Relay</h1>
-            <p className="text-relay-accent-ink font-mono text-xs">WebSocket</p>
+            <p className="text-relay-accent-text font-mono text-xs">WebSocket</p>
           </div>
           <button
             ref={closeButtonRef}
@@ -196,7 +196,7 @@ const Sidebar = ({
                 onClick={() => room !== currentRoom && onSwitchRoom(room)}
                 className={`w-full flex items-center gap-2 text-left px-3 py-2 rounded-xl text-sm transition-colors mb-1 ${
                   room === currentRoom
-                    ? 'bg-relay-accent/12 text-relay-accent-ink font-medium'
+                    ? 'bg-relay-accent/12 text-relay-accent-text font-medium'
                     : 'text-relay-ink-muted hover:bg-relay-hover hover:text-relay-ink'
                 } ${unread[room] ? 'font-semibold text-relay-ink' : ''} ${FOCUS_RING}`}
               >
@@ -230,7 +230,7 @@ const Sidebar = ({
                   data-room-id={conversation.roomId}
                   className={`group relative w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition-colors mb-1 cursor-pointer ${
                     isActive
-                      ? 'bg-relay-accent/12 text-relay-accent-ink font-medium'
+                      ? 'bg-relay-accent/12 text-relay-accent-text font-medium'
                       : 'text-relay-ink-muted hover:bg-relay-hover hover:text-relay-ink'
                   }`}
                   onClick={() => {
@@ -296,7 +296,7 @@ const Sidebar = ({
                               setOpenMenuRoomId(null);
                               setPendingDelete(conversation);
                             }}
-                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-relay-danger hover:bg-relay-danger-soft"
                           >
                             <Trash2 size={14} /> Delete
                           </button>
@@ -338,7 +338,7 @@ const Sidebar = ({
                 >
                   <span aria-hidden="true" className="w-2 h-2 bg-relay-online rounded-full shrink-0" />
                   <span className={`text-sm truncate ${
-                    isMe ? 'text-relay-accent-ink font-medium' : 'text-relay-ink-muted'
+                    isMe ? 'text-relay-accent-text font-medium' : 'text-relay-ink-muted'
                   }`}>
                     {user.username}
                     {isMe && ' (you)'}

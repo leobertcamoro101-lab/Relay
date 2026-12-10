@@ -214,7 +214,7 @@ const MessageList = ({
                             role="menuitem"
                             onClick={() => { handleDelete(msg.id!); setOpenMessageId(null); }}
                             title="Delete message"
-                            className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                            className="w-full flex items-center gap-2 px-4 py-2 text-sm text-relay-danger hover:bg-relay-danger-soft"
                           >
                             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> Delete
                           </button>

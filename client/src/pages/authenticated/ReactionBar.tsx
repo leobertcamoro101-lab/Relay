@@ -24,8 +24,8 @@ export default function ReactionBar({ reactions, currentUserId, onToggle }: Reac
             aria-label={`${emoji} ${users.length}${reacted ? ", you reacted" : ""}`}
             className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors ${
               reacted
-                ? "border-relay-accent bg-relay-accent/12 text-relay-accent-ink"
-                : "border-relay-border bg-relay-hover text-relay-ink-muted hover:border-relay-accent"
+                ? "border-relay-ring bg-relay-accent/12 text-relay-accent-text"
+                : "border-relay-border bg-relay-hover text-relay-ink-muted hover:border-relay-ring"
             }`}
           >
             <span>{emoji}</span>

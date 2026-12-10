@@ -32,7 +32,7 @@ export default function MessageEditPanel({
   onUndoRemove,
 }: MessageEditPanelProps) {
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-relay-accent bg-relay-surface p-2">
+    <div className="flex flex-col gap-2 rounded-xl border border-relay-ring bg-relay-surface p-2">
       {draft.mode !== "remove" && (message.attachment || draft.mode === "replace") && (
         <div className="flex items-center gap-2 rounded-lg bg-relay-hover px-2 py-1.5">
           <FileIcon size={16} className="shrink-0 text-relay-ink-subtle" />
@@ -57,7 +57,7 @@ export default function MessageEditPanel({
             disabled={isSaving}
             title="Remove file"
             aria-label="Remove file"
-            className="text-relay-ink-subtle hover:text-red-600 disabled:opacity-50"
+            className="text-relay-ink-subtle hover:text-relay-danger disabled:opacity-50"
           >
             <X className="w-4 h-4" />
           </button>
@@ -69,7 +69,7 @@ export default function MessageEditPanel({
           <button
             type="button"
             onClick={onUndoRemove}
-            className="text-relay-accent hover:underline"
+            className="text-relay-accent-text hover:underline"
           >
             Undo
           </button>
@@ -87,7 +87,7 @@ export default function MessageEditPanel({
           }}
           placeholder={message.attachment ? "Caption (optional)" : undefined}
           maxLength={500}
-          className="px-3 py-1.5 rounded-xl text-sm bg-relay-surface text-relay-ink border border-relay-border focus:outline-none focus:border-relay-accent focus-visible:ring-2 focus-visible:ring-relay-accent"
+          className="px-3 py-1.5 rounded-xl text-sm bg-relay-surface text-relay-ink border border-relay-border focus:outline-none focus:border-relay-ring focus-visible:ring-2 focus-visible:ring-relay-ring"
         />
         <button
           type="button"
@@ -112,7 +112,7 @@ export default function MessageEditPanel({
       </div>
       {isSaving && <p role="status" className="text-xs text-relay-ink-subtle">Uploading…</p>}
       {error && (
-        <p className="text-xs text-red-600" role="alert">
+        <p className="text-xs text-relay-danger" role="alert">
           {error}
         </p>
       )}

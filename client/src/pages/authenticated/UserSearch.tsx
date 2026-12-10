@@ -124,7 +124,7 @@ const UserSearch = ({ onSelectUser }: UserSearchProps) => {
         placeholder="Find people…"
         aria-label="Find people"
         autoComplete="off"
-        className="w-full bg-relay-hover text-relay-ink text-sm rounded-lg px-3 py-2 placeholder-relay-ink-subtle focus:outline-none focus:ring-1 focus:ring-relay-accent"
+        className="w-full bg-relay-hover text-relay-ink text-sm rounded-lg px-3 py-2 placeholder-relay-ink-subtle focus:outline-none focus:ring-1 focus:ring-relay-ring"
       />
 
       {showList && (

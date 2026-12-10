@@ -23,7 +23,7 @@ export default function ReplyQuote({
       className={`block w-full text-left rounded-lg border-l-4 px-2 py-1 text-xs ${
         isMine
           ? "border-white/70 bg-white/15 text-white"
-          : "border-relay-accent bg-relay-surface text-relay-ink-muted"
+          : "border-relay-ring bg-relay-surface text-relay-ink-muted"
       } ${className}`}
     >
       <span className="block font-semibold truncate">{reply.username}</span>

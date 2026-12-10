@@ -64,7 +64,7 @@ const ForgotPassword = () => {
           ) : (
             <>
               {serverError && (
-                <p role="alert" className="text-red-600 text-sm text-center mb-4">
+                <p role="alert" className="text-relay-danger text-sm text-center mb-4">
                   {serverError}
                 </p>
               )}
@@ -94,7 +94,7 @@ const ForgotPassword = () => {
 
           <p className="text-center text-relay-ink-subtle text-sm mt-6">
             Remembered your password?{" "}
-            <Link to="/" className="text-relay-accent hover:text-relay-accent-ink font-medium">
+            <Link to="/" className="text-relay-accent-text hover:text-relay-accent-text font-medium">
               Login
             </Link>
           </p>

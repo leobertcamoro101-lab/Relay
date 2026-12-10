@@ -62,7 +62,7 @@ const Login = () => {
 
         <Card>
           {serverError && (
-            <p role="alert" className="text-red-600 text-sm text-center mb-4">
+            <p role="alert" className="text-relay-danger text-sm text-center mb-4">
               {serverError}
             </p>
           )}
@@ -100,7 +100,7 @@ const Login = () => {
           <div className="text-center my-4">
             <Link
               to="/forgot-password"
-              className="text-relay-accent text-sm hover:underline"
+              className="text-relay-accent-text text-sm hover:underline"
             >
               Forgot password?
             </Link>
@@ -109,7 +109,7 @@ const Login = () => {
             No Account?{" "}
             <Link
               to="/signup"
-              className="text-relay-accent hover:text-relay-accent-ink font-medium"
+              className="text-relay-accent-text hover:text-relay-accent-text font-medium"
             >
               Sign up
             </Link>
