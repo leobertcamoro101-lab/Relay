@@ -36,6 +36,8 @@ interface MessageListProps {
   onDeleteMessage: (id: string) => void;
   onToggleReaction?: (id: string, emoji: string) => void; // omit to hide reactions
   onReply?: (message: ChatMessage) => void; // omit to hide the Reply button
+  // Set a new object to scroll to a message and flash it (e.g. a search result).
+  jumpRequest?: { id: string; nonce: number } | null;
 }
 
 const MessageList = ({
@@ -46,6 +48,7 @@ const MessageList = ({
   onDeleteMessage,
   onToggleReaction,
   onReply,
+  jumpRequest,
 }: MessageListProps) => {
   const bottomRef = useRef<HTMLDivElement>(null);
   const { editingId, editText, setEditText, startEdit, cancelEdit: cancelTextEdit } = useMessageEditing(onEditMessage);
@@ -90,6 +93,9 @@ const MessageList = ({
   useEffect(() => () => {
     if (highlightTimer.current) clearTimeout(highlightTimer.current);
   }, []);
+  useEffect(() => {
+    if (jumpRequest) jumpToMessage(jumpRequest.id);
+  }, [jumpRequest, jumpToMessage]);
 
   const replyButton = (msg: ChatMessage) =>
     onReply && (

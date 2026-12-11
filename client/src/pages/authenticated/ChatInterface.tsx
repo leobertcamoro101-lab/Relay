@@ -1,17 +1,21 @@
 import {
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState
  } from "react";
+import { Search } from "lucide-react";
 import { useIsDesktop } from '../../hooks/useIsDesktop';
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../context/auth-context";
 import { useWebSocket } from "../../hooks/useWebSocket";
 import { useConversations } from "../../hooks/useConversations";
 import { useUnreadTitle } from "../../hooks/useUnreadTitle";
+import { useMessageSearch } from "../../hooks/useMessageSearch";
 import MessageInput from "../authenticated/MessageInput";
 import MessageList from "../authenticated/MessageList";
+import SearchPanel from "./SearchPanel";
 import Sidebar from "./Sidebar";
 import LoadingSpinner from "../../components/LoadingSpinner";
 import { getLastRoom, saveLastRoom, clearLastRoom } from "../../utils/lastRoom";
@@ -26,6 +30,9 @@ function ChatInterface() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const isDesktop = useIsDesktop();
   const [replyingTo, setReplyingTo] = useState<ReplyPreview | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [jumpRequest, setJumpRequest] = useState<{ id: string; nonce: number } | null>(null);
+  const searchButtonRef = useRef<HTMLButtonElement>(null);
 
   const handleLogout = () => {
     logout();
@@ -78,6 +85,21 @@ function ChatInterface() {
       refreshConversations?.();
     }
   }, [unreadRooms, conversations, refreshConversations]);
+
+  const search = useMessageSearch(token, currentRoom);
+  const loadedIds = useMemo(
+    () => new Set(messages.flatMap((m) => (m.id ? [m.id] : []))),
+    [messages]
+  );
+  const closeSearch = (refocus = true) => {
+    setSearchOpen(false);
+    if (refocus) searchButtonRef.current?.focus();
+  };
+  const pickSearchResult = (m: ChatMessage) => {
+    if (!m.id || !loadedIds.has(m.id)) return; // older than the loaded history: nothing to scroll to
+    setJumpRequest({ id: m.id, nonce: Date.now() });
+    closeSearch(false);
+  };
 
   const hasUnread = Object.keys(unreadRooms).length > 0;
   useUnreadTitle(unreadRooms); // "(3) Relay" in the browser tab
@@ -189,6 +211,17 @@ function ChatInterface() {
           </div>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              ref={searchButtonRef}
+              type="button"
+              onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+              aria-label="Search messages"
+              aria-expanded={searchOpen}
+              title="Search messages"
+              className="-m-2 p-2.5 rounded-lg text-relay-ink-subtle hover:text-relay-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-relay-ring"
+            >
+              <Search size={20} aria-hidden="true" />
+            </button>
             <span aria-hidden="true" className="w-2 h-2 bg-relay-online rounded-full animate-pulse motion-reduce:animate-none" />
             <span className="text-relay-online text-xs font-mono">
               WebSocket connected
@@ -218,6 +251,18 @@ function ChatInterface() {
           </div>
         </div>
 
+        {searchOpen && (
+          <SearchPanel
+            query={search.query}
+            onQueryChange={search.setQuery}
+            results={search.results}
+            status={search.status}
+            loadedIds={loadedIds}
+            onPick={pickSearchResult}
+            onClose={() => closeSearch()}
+          />
+        )}
+
         {/* Messages */}
         <MessageList
           messages={messages}
@@ -227,6 +272,7 @@ function ChatInterface() {
           onDeleteMessage={deleteMessage} // NEW
           onToggleReaction={toggleReaction}
           onReply={handleReply}
+          jumpRequest={jumpRequest}
         />
 
         {/* Input */}
