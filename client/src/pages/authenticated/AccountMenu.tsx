@@ -2,11 +2,13 @@ import { Link } from 'react-router-dom';
 import { useContext, useState, useRef, useEffect } from 'react';
 import { AuthContext } from '../../context/auth-context';
 import Avatar from '../../components/Avatar';
-import { ChevronDown, User, LogOut, Sun, Moon, Monitor } from 'lucide-react';
+import { ChevronDown, User, LogOut, Sun, Moon, Monitor, Bell, BellOff } from 'lucide-react';
 import { useTheme, type Theme } from '../../hooks/useTheme';
+import { useNotificationSettings } from '../../hooks/useNotificationSettings';
 
 const THEME_LABEL: Record<Theme, string> = { system: 'System', light: 'Light', dark: 'Dark' };
 const THEME_ICON = { system: Monitor, light: Sun, dark: Moon };
+const NOTIFY_LABEL = { on: 'On', off: 'Off', blocked: 'Blocked' } as const;
 
 function AccountMenu() {
 	const auth = useContext(AuthContext);
@@ -14,6 +16,7 @@ function AccountMenu() {
   const menuRef = useRef<HTMLDivElement>(null);
   const { theme, cycle } = useTheme();
   const ThemeIcon = THEME_ICON[theme];
+  const { status: notifyStatus, toggle: toggleNotify } = useNotificationSettings();
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -45,7 +48,7 @@ function AccountMenu() {
       </button>
 
       {menuOpen && (
-        <div className="absolute left-0 bottom-full mb-2 w-48 bg-relay-surface rounded-lg shadow-lg border border-relay-border py-1 z-20">
+        <div className="absolute left-0 bottom-full mb-2 w-56 bg-relay-surface rounded-lg shadow-lg border border-relay-border py-1 z-20">
           <Link to="/profile" onClick={() => setMenuOpen(false)} className={linkClasses}>
             <User size={16} /> Profile
           </Link>
@@ -53,6 +56,16 @@ function AccountMenu() {
           <button onClick={cycle} className={linkClasses}>
             <ThemeIcon size={16} /> Theme: {THEME_LABEL[theme]}
           </button>
+          {notifyStatus !== 'unsupported' && (
+            <button
+              onClick={toggleNotify}
+              aria-disabled={notifyStatus === 'blocked'}
+              title={notifyStatus === 'blocked' ? 'Blocked in your browser settings. Allow notifications for this site there to turn them on.' : undefined}
+              className={`${linkClasses} ${notifyStatus === 'blocked' ? 'cursor-not-allowed opacity-70' : ''}`}
+            >
+              {notifyStatus === 'on' ? <Bell size={16} /> : <BellOff size={16} />} Notifications: {NOTIFY_LABEL[notifyStatus]}
+            </button>
+          )}
           <button
             onClick={() => {
               setMenuOpen(false);

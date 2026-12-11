@@ -13,6 +13,7 @@ import { useWebSocket } from "../../hooks/useWebSocket";
 import { useConversations } from "../../hooks/useConversations";
 import { useUnreadTitle } from "../../hooks/useUnreadTitle";
 import { useMessageSearch } from "../../hooks/useMessageSearch";
+import { useMessageNotifications } from "../../hooks/useMessageNotifications";
 import MessageInput from "../authenticated/MessageInput";
 import MessageList from "../authenticated/MessageList";
 import SearchPanel from "./SearchPanel";
@@ -103,6 +104,15 @@ function ChatInterface() {
 
   const hasUnread = Object.keys(unreadRooms).length > 0;
   useUnreadTitle(unreadRooms); // "(3) Relay" in the browser tab
+  useMessageNotifications({
+    ready: status === "connected" && !!currentUser,
+    unreadRooms,
+    messages,
+    currentRoom,
+    currentUserId: currentUser?.id,
+    conversations,
+    onOpenRoom: switchRoom,
+  });
 
   // A reply target belongs to one room — drop it when the room changes.
   useEffect(() => {
