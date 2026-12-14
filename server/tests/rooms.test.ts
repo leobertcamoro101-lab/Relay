@@ -190,8 +190,11 @@ describe("DELETE /rooms/:id", () => {
 });
 
 describe("purgeRoom", () => {
-  it("deletes attached files, messages and read markers for the room", async () => {
-    vi.spyOn(Message, "find").mockReturnValue({ select: () => ({ lean: async () => [{ attachment: { url: "u1" } }, { attachment: { url: "u2" } }] }) } as any);
+  const found = (...urls: string[]) =>
+    vi.spyOn(Message, "find").mockReturnValue({ select: () => ({ lean: async () => urls.map((url) => ({ attachment: { url } })) }) } as any);
+
+  it("deletes messages, read markers and every attached file", async () => {
+    found("u1", "u2");
     const delMsgs = vi.spyOn(Message, "deleteMany").mockResolvedValue({} as any);
     const delReads = vi.spyOn(ReadState, "deleteMany").mockResolvedValue({} as any);
     const deleteFile = vi.fn(async () => {});
@@ -201,12 +204,43 @@ describe("purgeRoom", () => {
     expect(delReads).toHaveBeenCalledWith({ room: "my-room" });
   });
 
-  it("carries on when one file fails to delete", async () => {
-    vi.spyOn(Message, "find").mockReturnValue({ select: () => ({ lean: async () => [{ attachment: { url: "u1" } }] }) } as any);
-    const delMsgs = vi.spyOn(Message, "deleteMany").mockResolvedValue({} as any);
+  // Regression: the real deleteAttachmentFile skips a file while any message
+  // still references it, so files must be deleted only after the messages.
+  it("deletes the messages BEFORE their files", async () => {
+    found("u1");
+    const order: string[] = [];
+    vi.spyOn(Message, "deleteMany").mockImplementation((async () => { order.push("messages"); return {}; }) as any);
     vi.spyOn(ReadState, "deleteMany").mockResolvedValue({} as any);
-    await purgeRoom("my-room", async () => { throw new Error("cloudinary"); });
-    expect(delMsgs).toHaveBeenCalled();
+    await purgeRoom("my-room", async () => { order.push("file"); });
+    expect(order).toEqual(["messages", "file"]);
+  });
+
+  it("works with a file helper that refuses while a message still references the file", async () => {
+    found("u1");
+    let stillReferenced = true;
+    vi.spyOn(Message, "deleteMany").mockImplementation((async () => { stillReferenced = false; return {}; }) as any);
+    vi.spyOn(ReadState, "deleteMany").mockResolvedValue({} as any);
+    const destroyed: string[] = [];
+    await purgeRoom("my-room", async (url?: string) => { if (!stillReferenced) destroyed.push(url!); });
+    expect(destroyed).toEqual(["u1"]);
+  });
+
+  it("deletes a file shared by several messages only once", async () => {
+    found("same", "same", "other");
+    vi.spyOn(Message, "deleteMany").mockResolvedValue({} as any);
+    vi.spyOn(ReadState, "deleteMany").mockResolvedValue({} as any);
+    const deleteFile = vi.fn(async () => {});
+    await purgeRoom("my-room", deleteFile);
+    expect(deleteFile.mock.calls.map((c: any[]) => c[0])).toEqual(["same", "other"]);
+  });
+
+  it("carries on when one file fails to delete", async () => {
+    found("u1", "u2");
+    vi.spyOn(Message, "deleteMany").mockResolvedValue({} as any);
+    vi.spyOn(ReadState, "deleteMany").mockResolvedValue({} as any);
+    const seen: string[] = [];
+    await purgeRoom("my-room", async (url?: string) => { seen.push(url!); if (url === "u1") throw new Error("cloudinary"); });
+    expect(seen).toEqual(["u1", "u2"]);
   });
 
   it("never throws, even when the database fails", async () => {
