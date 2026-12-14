@@ -30,6 +30,10 @@ vi.mock("react-router-dom", async () => {
 
 vi.mock("../../src/hooks/useWebSocket", () => ({ useWebSocket: vi.fn() }));
 vi.mock("../../src/hooks/useConversations", () => ({ useConversations: vi.fn() }));
+vi.mock("../../src/hooks/useRooms", () => {
+  const none: never[] = []; // stable, like the real hook
+  return { useRooms: () => ({ rooms: none, loaded: false, createRoom: vi.fn(), deleteRoom: vi.fn(), refreshRooms: vi.fn() }) };
+});
 
 vi.mock("../../src/pages/authenticated/AccountMenu", () => ({
   default: () => <div data-testid="account-menu" />,

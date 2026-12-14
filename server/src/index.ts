@@ -30,6 +30,7 @@ import {
   canJoinRoom,   // NEW
 } from "./state.js";
 import { connectDB } from "./db.js";
+import { loadCustomRooms } from "./models/room.js";
 import { deleteAttachmentFile } from "./util/attachment-cleanup.js";
 import { sanitizeAttachment } from "./util/attachment.js";
 import { isAllowedReaction, normalizeReactions } from "./util/reactions.js";
@@ -278,6 +279,8 @@ wss.on("connection", (ws: WebSocket, request) => {
 
       case "MESSAGE": {
         if (!client) return;
+        // The room may have been deleted while this person was still in it.
+        if (!canJoinRoom(client.room, client.userId)) return;
         const text = cleanString(data.text, 500);
         // NEW — a message can now be an attachment with no caption at all,
         // so the old "!text -> return" guard would silently drop those.
@@ -557,6 +560,11 @@ wss.on("connection", (ws: WebSocket, request) => {
 
 async function main() {
   await connectDB();
+  try {
+    await loadCustomRooms(); // user-created rooms, so canJoinRoom() knows them
+  } catch (err) {
+    console.error("Failed to load custom rooms:", err);
+  }
   server.listen(PORT, () => {
     console.log(
       `Relay server listening on http://localhost:${PORT} (HTTP + WebSocket)`,

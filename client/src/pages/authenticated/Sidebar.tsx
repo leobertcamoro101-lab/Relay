@@ -1,8 +1,9 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { Trash2, X, MoreVertical } from 'lucide-react';
-import type { User, ConversationSummary } from '../../types';
+import { Trash2, X, MoreVertical, Plus } from 'lucide-react';
+import type { User, ConversationSummary, CustomRoom } from '../../types';
 import AccountMenu from './AccountMenu';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import CreateRoomDialog from '../../components/CreateRoomDialog';
 import UserSearch from './UserSearch';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useMenuKeyboard } from '../../hooks/useMenuKeyboard';
@@ -33,6 +34,9 @@ interface SidebarProps {
   onDeleteConversation: (roomId: string) => void;
   unread?: Record<string, number>;   // room -> unread count (dot when > 0)
   activity?: Record<string, number>; // room -> last message time (newest sorted first)
+  customRooms?: CustomRoom[];        // rooms people created, listed after the built-in ones
+  onCreateRoom?: (name: string) => Promise<string | null>; // omit to hide the "+" button
+  onDeleteRoom?: (id: string) => void; // only offered for rooms you created
 }
 
 // Rooms / DMs with recent activity float to the top, newest first. Everything
@@ -67,6 +71,9 @@ const Sidebar = ({
   onDeleteConversation,
   unread = {},
   activity = {},
+  customRooms = [],
+  onCreateRoom,
+  onDeleteRoom,
 }: SidebarProps) => {
   // Which conversation's "⋮" menu is open, by roomId (or none). One shared
   // piece of state instead of a useState per row — see rules-of-hooks.
@@ -82,6 +89,14 @@ const Sidebar = ({
   // Deleting a conversation asks first, in an in-app dialog.
   const [pendingDelete, setPendingDelete] = useState<ConversationSummary | null>(null);
   const deleteReturnFocusRef = useRef<HTMLElement | null>(null);
+
+  // Creating and deleting rooms (the ones people made; the built-in three are fixed).
+  const [createOpen, setCreateOpen] = useState(false);
+  const createButtonRef = useRef<HTMLButtonElement>(null);
+  const [pendingRoomDelete, setPendingRoomDelete] = useState<string | null>(null);
+  const roomDeleteReturnFocusRef = useRef<HTMLElement | null>(null);
+  const customById = new Map(customRooms.map((r) => [r.id, r]));
+  const allRooms = [...ROOMS, ...customRooms.map((r) => r.id)];
 
   // Touch: the row whose "⋮" is showing after a press-and-hold.
   const [heldRoomId, setHeldRoomId] = useState<string | null>(null);
@@ -189,21 +204,76 @@ const Sidebar = ({
         <div className="flex-1 overflow-y-auto">
           {/* Rooms */}
           <div className="p-3">
-            <p className="text-relay-ink-subtle text-xs uppercase tracking-widest mb-2 px-2">Rooms</p>
-            {byRecentActivity(ROOMS, (r) => r, activity).map((room) => (
-              <button
-                key={room}
-                onClick={() => room !== currentRoom && onSwitchRoom(room)}
-                className={`w-full flex items-center gap-2 text-left px-3 py-2 rounded-xl text-sm transition-colors mb-1 ${
-                  room === currentRoom
-                    ? 'bg-relay-accent/12 text-relay-accent-text font-medium'
-                    : 'text-relay-ink-muted hover:bg-relay-hover hover:text-relay-ink'
-                } ${unread[room] ? 'font-semibold text-relay-ink' : ''} ${FOCUS_RING}`}
-              >
-                <span className="flex-1 truncate"># {room}</span>
-                {unread[room] > 0 && <UnreadDot />}
-              </button>
-            ))}
+            <div className="flex items-center justify-between mb-2 px-2">
+              <p className="text-relay-ink-subtle text-xs uppercase tracking-widest">Rooms</p>
+              {onCreateRoom && (
+                <button
+                  ref={createButtonRef}
+                  type="button"
+                  onClick={() => setCreateOpen(true)}
+                  aria-label="Create a room"
+                  title="Create a room"
+                  className={`-m-3 p-3.5 rounded-lg text-relay-ink-subtle hover:text-relay-ink hover:bg-relay-hover transition-colors ${FOCUS_RING}`}
+                >
+                  <Plus size={16} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            {byRecentActivity(allRooms, (r) => r, activity).map((room) => {
+              const custom = customById.get(room);
+              if (!custom) {
+                return (
+                  <button
+                    key={room}
+                    onClick={() => room !== currentRoom && onSwitchRoom(room)}
+                    className={`w-full flex items-center gap-2 text-left px-3 py-2 rounded-xl text-sm transition-colors mb-1 ${
+                      room === currentRoom
+                        ? 'bg-relay-accent/12 text-relay-accent-text font-medium'
+                        : 'text-relay-ink-muted hover:bg-relay-hover hover:text-relay-ink'
+                    } ${unread[room] ? 'font-semibold text-relay-ink' : ''} ${FOCUS_RING}`}
+                  >
+                    <span className="flex-1 truncate"># {room}</span>
+                    {unread[room] > 0 && <UnreadDot />}
+                  </button>
+                );
+              }
+              const isActive = room === currentRoom;
+              return (
+                <div
+                  key={room}
+                  className={`group flex items-center gap-1 rounded-xl mb-1 transition-colors ${
+                    isActive ? 'bg-relay-accent/12' : 'hover:bg-relay-hover'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    aria-current={isActive ? 'true' : undefined}
+                    onClick={() => room !== currentRoom && onSwitchRoom(room)}
+                    className={`flex-1 min-w-0 flex items-center gap-2 text-left px-3 py-2 rounded-xl text-sm ${
+                      isActive ? 'text-relay-accent-text font-medium' : 'text-relay-ink-muted hover:text-relay-ink'
+                    } ${unread[room] ? 'font-semibold text-relay-ink' : ''} ${FOCUS_RING}`}
+                  >
+                    <span className="flex-1 truncate"># {room}</span>
+                    {unread[room] > 0 && <UnreadDot />}
+                  </button>
+                  {/* Only for rooms you made. sr-only (not display:none) when hidden: still reachable by keyboard and screen readers. */}
+                  {custom.mine && onDeleteRoom && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        roomDeleteReturnFocusRef.current = e.currentTarget;
+                        setPendingRoomDelete(room);
+                      }}
+                      aria-label={`Delete room ${room}`}
+                      title="Delete room"
+                      className={`${!canHover() && isActive ? '' : 'sr-only'} group-hover:not-sr-only group-focus-within:not-sr-only mr-1 p-2.5 rounded-full text-relay-ink-subtle hover:text-relay-danger hover:bg-relay-danger-soft shrink-0 ${FOCUS_RING}`}
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
           {/* Direct messages */}
@@ -378,6 +448,30 @@ const Sidebar = ({
           setPendingDelete(null);
         }}
         onCancel={() => setPendingDelete(null)}
+      />
+
+      {onCreateRoom && (
+        <CreateRoomDialog
+          open={createOpen}
+          onCreate={onCreateRoom}
+          onCancel={() => setCreateOpen(false)}
+          returnFocusRef={createButtonRef}
+        />
+      )}
+
+      <ConfirmDialog
+        open={pendingRoomDelete !== null}
+        title={`Delete # ${pendingRoomDelete ?? ''}?`}
+        message="The room, all its messages and their files will be deleted for everyone. This can't be undone."
+        confirmLabel="Delete"
+        danger
+        returnFocusRef={roomDeleteReturnFocusRef}
+        onConfirm={() => {
+          if (pendingRoomDelete) onDeleteRoom?.(pendingRoomDelete);
+          roomDeleteReturnFocusRef.current = createButtonRef.current; // the trash button is about to unmount
+          setPendingRoomDelete(null);
+        }}
+        onCancel={() => setPendingRoomDelete(null)}
       />
     </>
   );

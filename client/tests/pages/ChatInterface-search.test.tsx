@@ -9,6 +9,10 @@ import { MemoryRouter } from "react-router-dom";
 vi.mock("react-router-dom", async () => ({ ...(await vi.importActual<object>("react-router-dom")), useNavigate: () => vi.fn() }));
 vi.mock("../../src/hooks/useWebSocket", () => ({ useWebSocket: vi.fn() }));
 vi.mock("../../src/hooks/useConversations", () => ({ useConversations: vi.fn() }));
+vi.mock("../../src/hooks/useRooms", () => {
+  const none: never[] = [];
+  return { useRooms: () => ({ rooms: none, loaded: false, createRoom: vi.fn(), deleteRoom: vi.fn(), refreshRooms: vi.fn() }) };
+});
 vi.mock("../../src/hooks/useMessageSearch", async () => ({
   ...(await vi.importActual<object>("../../src/hooks/useMessageSearch")),
   useMessageSearch: vi.fn(),

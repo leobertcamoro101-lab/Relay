@@ -58,3 +58,10 @@ export interface ConversationSummary {
   roomId: string;
   otherUser: ConversationOtherUser | null;
 }
+
+// A user-created room as returned by GET /api/rooms. `mine` is true for the
+// ones you created: only you can delete those.
+export interface CustomRoom {
+  id: string;
+  mine: boolean;
+}

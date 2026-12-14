@@ -11,6 +11,7 @@ import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../context/auth-context";
 import { useWebSocket } from "../../hooks/useWebSocket";
 import { useConversations } from "../../hooks/useConversations";
+import { useRooms } from "../../hooks/useRooms";
 import { useUnreadTitle } from "../../hooks/useUnreadTitle";
 import { useMessageSearch } from "../../hooks/useMessageSearch";
 import { useMessageNotifications } from "../../hooks/useMessageNotifications";
@@ -23,6 +24,7 @@ import { getLastRoom, saveLastRoom, clearLastRoom } from "../../utils/lastRoom";
 import type { ChatMessage, ReplyPreview } from "../../types";
 
 const DEFAULT_ROOM = "general";
+const BUILT_IN_ROOMS = ["general", "tech", "random"];
 const NO_ROOM_STATE: Record<string, number> = {}; // stable default so effects don't re-run every render
 
 function ChatInterface() {
@@ -66,6 +68,32 @@ function ChatInterface() {
     deleteConversation: handleDeleteConversation,
     refreshConversations,
   } = useConversations(token, currentRoom, switchRoom, DEFAULT_ROOM);
+
+  const {
+    rooms: customRooms,
+    loaded: roomsLoaded,
+    createRoom,
+    deleteRoom: handleDeleteRoom,
+    refreshRooms,
+  } = useRooms(token, currentRoom, switchRoom, DEFAULT_ROOM);
+
+  // Someone made a room and wrote in it: the ping arrives before the room is in
+  // our list, so fetch the list once for each such room (same idea as DMs below).
+  const refreshedCustom = useRef(new Set<string>());
+  useEffect(() => {
+    for (const room of Object.keys(unreadRooms)) {
+      if (room.startsWith("dm_") || BUILT_IN_ROOMS.includes(room)) continue;
+      if (customRooms.some((r) => r.id === room) || refreshedCustom.current.has(room)) continue;
+      refreshedCustom.current.add(room);
+      void refreshRooms();
+    }
+  }, [unreadRooms, customRooms, refreshRooms]);
+
+  // The room you're in was deleted (by its creator, from another window): go back to the default.
+  useEffect(() => {
+    if (!roomsLoaded || currentRoom.startsWith("dm_") || BUILT_IN_ROOMS.includes(currentRoom)) return;
+    if (!customRooms.some((r) => r.id === currentRoom)) switchRoom(DEFAULT_ROOM);
+  }, [roomsLoaded, customRooms, currentRoom, switchRoom]);
 
   // Remember the room once the server has confirmed we're in it.
   useEffect(() => {
@@ -182,6 +210,13 @@ function ChatInterface() {
         onDeleteConversation={handleDeleteConversation}
         unread={unreadRooms}
         activity={roomActivity}
+        customRooms={customRooms}
+        onCreateRoom={async (name) => {
+          const problem = await createRoom(name);
+          if (!problem) setSidebarOpen(false); // on phones the drawer gets out of the way
+          return problem;
+        }}
+        onDeleteRoom={handleDeleteRoom}
       />
 
       {/* Chat area */}

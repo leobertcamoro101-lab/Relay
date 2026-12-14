@@ -10,6 +10,7 @@ import usersRoutes from './routes/users-routes.js';
 import conversationsRoutes from './routes/conversations-routes.js';
 import uploadRoutes from './routes/upload-routes.js'; // NEW
 import messagesRoutes from './routes/messages-routes.js'; // NEW — message search
+import roomsRoutes from './routes/rooms-routes.js'; // NEW — custom rooms
 import HttpError from './models/http-error.js';
 import { toErrorResponse } from "./util/error-response.js";
 
@@ -86,6 +87,7 @@ app.use('/api/users', usersRoutes);
 app.use('/api/conversations', conversationsRoutes);   // NEW
 app.use('/api/upload', uploadRoutes);   // NEW
 app.use('/api/messages', messagesRoutes);   // NEW — message search
+app.use('/api/rooms', roomsRoutes);   // NEW — custom rooms
 
 // for Sentry testing only
 // app.get("/debug-sentry", () => {

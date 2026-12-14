@@ -1,7 +1,7 @@
 import mongoose, { Schema, Model } from "mongoose";
 import Message from "./messages.js";
+import { getAllRoomIds } from "../util/rooms.js";
 import {
-  PUBLIC_ROOMS,
   dmRoomPattern,
   buildUnreadSnapshot,
   type RoomLast,
@@ -42,14 +42,15 @@ export async function markRoomRead(userId: string, room: string, at: Date = new 
 }
 
 // Unread counts + newest-message times for every room this user can see:
-// the public rooms plus their DMs.
+// the public rooms (built-in and user-created) plus their DMs.
 export async function getUnreadSnapshot(userId: string, excludeRoom: string): Promise<UnreadSnapshot> {
   if (!dbReady()) return { unread: {}, activity: {} };
 
   const dm = dmRoomPattern(userId);
+  const publicRooms = getAllRoomIds();
   const roomFilter = dm
-    ? { $or: [{ room: { $in: PUBLIC_ROOMS } }, { room: dm }] }
-    : { room: { $in: PUBLIC_ROOMS } };
+    ? { $or: [{ room: { $in: publicRooms } }, { room: dm }] }
+    : { room: { $in: publicRooms } };
 
   const [reads, lastDocs] = await Promise.all([
     ReadState.find({ userId }).lean(),
