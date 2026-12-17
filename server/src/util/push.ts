@@ -1,7 +1,13 @@
-import webpush from "web-push";
+import * as webpushModule from "web-push";
 import PushSubscription from "../models/push-subscription.js";
 import logger from "./logger.js";
 import { parseDMRoomId } from "./dmRoom.js";
+
+// web-push is a CommonJS package. Depending on how the server is run (tsx, ts-node,
+// compiled ESM, Node's own TypeScript support) a default import of it is not always
+// available, so take the default when there is one and the named exports otherwise.
+const webpush: typeof webpushModule =
+  (webpushModule as unknown as { default?: typeof webpushModule }).default ?? webpushModule;
 
 // Web Push: lets the browser show a notification when Relay isn't open (closed
 // tab, phone in a pocket). The browser hands us a subscription (an endpoint on
