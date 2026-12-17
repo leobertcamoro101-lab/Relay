@@ -16,6 +16,7 @@ import { useUnreadTitle } from "../../hooks/useUnreadTitle";
 import { useMessageSearch } from "../../hooks/useMessageSearch";
 import { useMessageNotifications } from "../../hooks/useMessageNotifications";
 import { usePushSync } from "../../hooks/usePushSync";
+import { unsubscribePush } from "../../utils/push";
 import MessageInput from "../authenticated/MessageInput";
 import MessageList from "../authenticated/MessageList";
 import SearchPanel from "./SearchPanel";
@@ -59,6 +60,7 @@ function ChatInterface() {
   const searchButtonRef = useRef<HTMLButtonElement>(null);
 
   const handleLogout = () => {
+    void unsubscribePush(token); // before logout: it still needs the token
     logout();
     navigate("/");
   };
@@ -207,10 +209,11 @@ function ChatInterface() {
 
   useEffect(() => {
   if (authError) {
+    void unsubscribePush(token);
     logout();
     navigate("/");
   }
-}, [authError, logout, navigate]);
+}, [authError, logout, navigate, token]);
 
   // Waiting on the auto-connect
   if (status !== "connected" || !currentUser) {

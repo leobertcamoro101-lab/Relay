@@ -3,11 +3,14 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, act } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import userEvent from "@testing-library/user-event";
 
 vi.mock("react-router-dom", async () => ({ ...(await vi.importActual<object>("react-router-dom")), useNavigate: () => vi.fn() }));
 vi.mock("../../src/hooks/useWebSocket", () => ({ useWebSocket: vi.fn() }));
 vi.mock("../../src/hooks/useConversations", () => ({ useConversations: vi.fn() }));
 vi.mock("../../src/hooks/usePushSync", () => ({ usePushSync: vi.fn() }));
+const unsubscribePush = vi.fn(async () => {});
+vi.mock("../../src/utils/push", () => ({ unsubscribePush: (t: unknown) => unsubscribePush(t) }));
 vi.mock("../../src/hooks/useRooms", () => {
   const none: never[] = [];
   return { useRooms: () => ({ rooms: none, loaded: false, createRoom: vi.fn(), deleteRoom: vi.fn(), refreshRooms: vi.fn() }) };
@@ -28,7 +31,7 @@ const me = { id: "me", username: "Alice" };
 let sw: EventTarget;
 
 beforeEach(() => {
-  connect.mockClear(); switchRoom.mockClear();
+  connect.mockClear(); switchRoom.mockClear(); logout.mockClear(); unsubscribePush.mockClear();
   sessionStorage.clear();
   sw = new EventTarget();
   Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: sw });
@@ -44,10 +47,11 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
+const logout = vi.fn();
 const renderChat = () =>
   render(
     <MemoryRouter>
-      <AuthContext.Provider value={{ isLoggedIn: true, userId: "me", name: "Alice", image: null, token: "t", login: vi.fn(), logout: vi.fn(), updateUserInfo: vi.fn() }}>
+      <AuthContext.Provider value={{ isLoggedIn: true, userId: "me", name: "Alice", image: null, token: "t", login: vi.fn(), logout, updateUserInfo: vi.fn() }}>
         <ChatInterface />
       </AuthContext.Provider>
     </MemoryRouter>
@@ -87,5 +91,18 @@ describe("opening a room from a notification", () => {
   it("syncs the push subscription with the signed-in token", () => {
     renderChat();
     expect(usePushSync).toHaveBeenCalledWith("t");
+  });
+});
+
+describe("logging out of ChatInterface", () => {
+  it("the header Log out button drops this device's push subscription (with the token) first", async () => {
+    const order: string[] = [];
+    unsubscribePush.mockImplementation(async () => { order.push("unsub"); });
+    logout.mockImplementation(() => { order.push("logout"); });
+    vi.mocked(useWebSocket).mockReturnValue({ ...vi.mocked(useWebSocket)(undefined as any), status: "connected" } as any);
+    renderChat();
+    await userEvent.click(document.querySelector('[title="Log out"]') as HTMLElement);
+    expect(unsubscribePush).toHaveBeenCalledWith("t");
+    expect(order).toEqual(["unsub", "logout"]);
   });
 });

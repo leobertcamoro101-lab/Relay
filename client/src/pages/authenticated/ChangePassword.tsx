@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { AuthContext } from "../../context/auth-context";
+import { unsubscribePush } from "../../utils/push";
 import { useHttpClient } from "../../hooks/useHttpClient";
 import { changePasswordSchema, type ChangePasswordInfo } from "../../schemas/changePassword";
 import FormField from "../../components/FormField";
@@ -69,7 +70,10 @@ const ChangePassword = () => {
                 For your security you've been signed out everywhere. Please log in with your new password.
               </p>
               <button
-                onClick={() => auth.logout()}
+                onClick={() => {
+                  void unsubscribePush(auth.token);
+                  auth.logout();
+                }}
                 className="w-full bg-relay-accent hover:bg-relay-accent-ink text-white
                            font-bold py-3 rounded-xl transition-colors"
               >
