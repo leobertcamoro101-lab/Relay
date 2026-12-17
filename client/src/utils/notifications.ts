@@ -1,3 +1,5 @@
+import { isPushActive } from "./push";
+
 // Browser notifications: a small store shared by the account menu (the switch)
 // and the chat screen (the sender). Opt-in: nothing is shown, and the browser's
 // permission prompt never appears, until the person turns it on in the menu.
@@ -95,7 +97,8 @@ interface ShowOptions {
 // allow notifications from a service worker and throw here; that is not an
 // error for the app, it just means no notification.
 export function showNotification(title: string, { body, tag, onClick }: ShowOptions = {}): boolean {
-  if (!isEnabled()) return false;
+  // With push active the service worker shows it (and skips it when a window is visible).
+  if (!isEnabled() || isPushActive()) return false;
   try {
     const n = new Notification(title, { body, tag, icon: "/relay.png" });
     n.onclick = () => {

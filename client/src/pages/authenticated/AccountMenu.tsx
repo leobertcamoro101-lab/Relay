@@ -5,6 +5,7 @@ import Avatar from '../../components/Avatar';
 import { ChevronDown, User, LogOut, Sun, Moon, Monitor, Bell, BellOff } from 'lucide-react';
 import { useTheme, type Theme } from '../../hooks/useTheme';
 import { useNotificationSettings } from '../../hooks/useNotificationSettings';
+import { unsubscribePush } from '../../utils/push';
 
 const THEME_LABEL: Record<Theme, string> = { system: 'System', light: 'Light', dark: 'Dark' };
 const THEME_ICON = { system: Monitor, light: Sun, dark: Moon };
@@ -69,6 +70,7 @@ function AccountMenu() {
           <button
             onClick={() => {
               setMenuOpen(false);
+              void unsubscribePush(auth.token);
               auth.logout();
             }}
             aria-label="Logout"

@@ -15,6 +15,7 @@ import { useRooms } from "../../hooks/useRooms";
 import { useUnreadTitle } from "../../hooks/useUnreadTitle";
 import { useMessageSearch } from "../../hooks/useMessageSearch";
 import { useMessageNotifications } from "../../hooks/useMessageNotifications";
+import { usePushSync } from "../../hooks/usePushSync";
 import MessageInput from "../authenticated/MessageInput";
 import MessageList from "../authenticated/MessageList";
 import SearchPanel from "./SearchPanel";
@@ -25,11 +26,31 @@ import type { ChatMessage, ReplyPreview } from "../../types";
 
 const DEFAULT_ROOM = "general";
 const BUILT_IN_ROOMS = ["general", "tech", "random"];
+const ROOM_ID = /^[A-Za-z0-9_-]{1,100}$/;
+
+// A tapped push notification opens /relay?room=<id> when Relay wasn't open.
+// Take the room out of the URL (so a refresh doesn't keep forcing it) and
+// remember it, which makes the connect below start there.
+function consumeRoomParam(): void {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const room = params.get("room");
+    if (room === null) return;
+    if (ROOM_ID.test(room)) saveLastRoom(room);
+    params.delete("room");
+    const qs = params.toString();
+    window.history.replaceState(window.history.state, "", window.location.pathname + (qs ? `?${qs}` : "") + window.location.hash);
+  } catch {
+    // ignore: opening the right room is a convenience
+  }
+}
+
 const NO_ROOM_STATE: Record<string, number> = {}; // stable default so effects don't re-run every render
 
 function ChatInterface() {
   const navigate = useNavigate();
   const { logout, token } = useContext(AuthContext);
+  useState(consumeRoomParam); // runs once, before the connect effect
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const isDesktop = useIsDesktop();
   const [replyingTo, setReplyingTo] = useState<ReplyPreview | null>(null);
@@ -132,6 +153,20 @@ function ChatInterface() {
 
   const hasUnread = Object.keys(unreadRooms).length > 0;
   useUnreadTitle(unreadRooms); // "(3) Relay" in the browser tab
+  usePushSync(token);
+
+  // A notification tapped while Relay is open in another tab/window.
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const onMessage = (e: MessageEvent) => {
+      const d = e.data as { type?: unknown; room?: unknown } | null;
+      if (d?.type === "relay:open-room" && typeof d.room === "string" && ROOM_ID.test(d.room)) switchRoom(d.room);
+    };
+    const container = navigator.serviceWorker;
+    container.addEventListener("message", onMessage);
+    return () => container.removeEventListener("message", onMessage);
+  }, [switchRoom]);
+
   useMessageNotifications({
     ready: status === "connected" && !!currentUser,
     unreadRooms,

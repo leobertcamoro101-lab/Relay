@@ -39,6 +39,7 @@ import { cleanString } from "./util/clean-string.js";
 import { isSessionCurrent } from "./util/session.js";
 import { getUnreadRecipients } from "./util/unread.js";
 import { getUnreadSnapshot, markRoomRead } from "./models/read-state.js";
+import { pushForMessage } from "./util/push.js";
 import app from "./app.js";
 
 const PORT = Number(process.env.PORT) || 8080;
@@ -92,6 +93,22 @@ const activeClients = new Set<ClientState>();
 // open room counts as unread, and leaving it marks it read only up to this time.
 const hiddenSince = new WeakMap<ClientState, number>();
 const readAt = (c: ClientState): Date => new Date(hiddenSince.get(c) ?? Date.now());
+
+// Web push for people who aren't looking at Relay (closed tab, phone locked).
+// Anyone with a visible Relay tab is skipped: they already get the unread dot.
+function notifyPush(room: string, sender: ClientState, text: string, attachmentName?: string): void {
+  const viewing = new Set<string>();
+  for (const c of activeClients) if (!hiddenSince.has(c)) viewing.add(c.userId);
+  void pushForMessage({
+    room,
+    senderUserId: sender.userId,
+    senderName: sender.username,
+    text,
+    attachmentName,
+    canJoin: canJoinRoom,
+    isViewing: (userId) => viewing.has(userId),
+  });
+}
 
 function notifyUnread(room: string, senderUserId: string, timestamp: number): void {
   for (const c of getUnreadRecipients(activeClients, room, senderUserId, canJoinRoom, (c) => hiddenSince.has(c))) {
@@ -325,6 +342,7 @@ wss.on("connection", (ws: WebSocket, request) => {
           replyTo: saved.replyTo ?? undefined,
         });
         notifyUnread(client.room, client.userId, saved.createdAt.getTime());
+        notifyPush(client.room, client, text, saved.attachment?.name);
         break;
       }
 
