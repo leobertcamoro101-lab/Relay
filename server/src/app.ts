@@ -12,6 +12,7 @@ import uploadRoutes from './routes/upload-routes.js'; // NEW
 import messagesRoutes from './routes/messages-routes.js'; // NEW — message search
 import roomsRoutes from './routes/rooms-routes.js'; // NEW — custom rooms
 import pushRoutes from './routes/push-routes.js'; // NEW — web push
+import mutesRoutes from './routes/mutes-routes.js'; // NEW — per-room mute
 import HttpError from './models/http-error.js';
 import { toErrorResponse } from "./util/error-response.js";
 
@@ -90,6 +91,7 @@ app.use('/api/upload', uploadRoutes);   // NEW
 app.use('/api/messages', messagesRoutes);   // NEW — message search
 app.use('/api/rooms', roomsRoutes);   // NEW — custom rooms
 app.use('/api/push', pushRoutes);   // NEW — web push
+app.use('/api/mutes', mutesRoutes);   // NEW — per-room mute
 
 // for Sentry testing only
 // app.get("/debug-sentry", () => {

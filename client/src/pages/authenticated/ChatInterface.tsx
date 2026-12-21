@@ -5,7 +5,7 @@ import {
   useRef,
   useState
  } from "react";
-import { Search } from "lucide-react";
+import { Bell, BellOff, Search } from "lucide-react";
 import { useIsDesktop } from '../../hooks/useIsDesktop';
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../context/auth-context";
@@ -13,6 +13,7 @@ import { useWebSocket } from "../../hooks/useWebSocket";
 import { useConversations } from "../../hooks/useConversations";
 import { useRooms } from "../../hooks/useRooms";
 import { useUnreadTitle } from "../../hooks/useUnreadTitle";
+import { useMutedRooms } from "../../hooks/useMutedRooms";
 import { useMessageSearch } from "../../hooks/useMessageSearch";
 import { useMessageNotifications } from "../../hooks/useMessageNotifications";
 import { usePushSync } from "../../hooks/usePushSync";
@@ -153,8 +154,15 @@ function ChatInterface() {
     closeSearch(false);
   };
 
-  const hasUnread = Object.keys(unreadRooms).length > 0;
-  useUnreadTitle(unreadRooms); // "(3) Relay" in the browser tab
+  const { muted: mutedRooms, isMuted, toggle: toggleMute } = useMutedRooms(token);
+  // Muted chats don't show dots, count in the tab title or raise notifications.
+  // The raw unreadRooms still feeds the room/DM discovery effects above.
+  const visibleUnread = useMemo(() => {
+    if (mutedRooms.size === 0) return unreadRooms;
+    return Object.fromEntries(Object.entries(unreadRooms).filter(([room]) => !mutedRooms.has(room)));
+  }, [unreadRooms, mutedRooms]);
+  const hasUnread = Object.keys(visibleUnread).length > 0;
+  useUnreadTitle(visibleUnread); // "(3) Relay" in the browser tab
   usePushSync(token);
 
   // A notification tapped while Relay is open in another tab/window.
@@ -171,7 +179,7 @@ function ChatInterface() {
 
   useMessageNotifications({
     ready: status === "connected" && !!currentUser,
-    unreadRooms,
+    unreadRooms: visibleUnread,
     messages,
     currentRoom,
     currentUserId: currentUser?.id,
@@ -246,7 +254,8 @@ function ChatInterface() {
           setSidebarOpen(false);
         }}
         onDeleteConversation={handleDeleteConversation}
-        unread={unreadRooms}
+        unread={visibleUnread}
+        muted={mutedRooms}
         activity={roomActivity}
         customRooms={customRooms}
         onCreateRoom={async (name) => {
@@ -294,6 +303,16 @@ function ChatInterface() {
           </div>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void toggleMute(currentRoom)}
+              aria-label={isMuted(currentRoom) ? `Unmute ${roomLabel}` : `Mute ${roomLabel}`}
+              aria-pressed={isMuted(currentRoom)}
+              title={isMuted(currentRoom) ? "Unmute notifications" : "Mute notifications"}
+              className="-m-2 p-2.5 rounded-lg text-relay-ink-subtle hover:text-relay-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-relay-ring"
+            >
+              {isMuted(currentRoom) ? <BellOff size={20} aria-hidden="true" /> : <Bell size={20} aria-hidden="true" />}
+            </button>
             <button
               ref={searchButtonRef}
               type="button"

@@ -1,5 +1,6 @@
 import * as webpushModule from "web-push";
 import PushSubscription from "../models/push-subscription.js";
+import RoomMute from "../models/room-mute.js";
 import logger from "./logger.js";
 import { parseDMRoomId } from "./dmRoom.js";
 
@@ -147,6 +148,8 @@ interface StoredSubscription {
 export interface PushDeps {
   findSubscriptions(userIds: string[]): Promise<StoredSubscription[]>;
   subscribedUserIds(): Promise<string[]>;
+  // Which of these users have muted the room (they get no push for it).
+  mutedUserIds(room: string, userIds: string[]): Promise<string[]>;
   send(sub: StoredSubscription, payload: string): Promise<unknown>;
   remove(endpoint: string): Promise<unknown>;
 }
@@ -157,6 +160,10 @@ export const defaultPushDeps: PushDeps = {
       .select("endpoint p256dh auth")
       .lean() as Promise<StoredSubscription[]>,
   subscribedUserIds: () => PushSubscription.distinct("userId") as Promise<string[]>,
+  mutedUserIds: async (room, userIds) => {
+    const docs = await RoomMute.find({ room, userId: { $in: userIds } }).select("userId").lean();
+    return docs.map((d) => d.userId);
+  },
   send: (sub, payload) =>
     webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, {
       TTL: TTL_SECONDS,
@@ -215,7 +222,11 @@ export async function pushForMessage(
     const dm = parseDMRoomId(opts.room);
     if (!dm && !PUSH_ROOM_MESSAGES) return;
     const candidates = dm ?? (await deps.subscribedUserIds());
-    const recipients = pushRecipientIds({ ...opts, candidates });
+    let recipients = pushRecipientIds({ ...opts, candidates });
+    if (recipients.length > 0) {
+      const muted = new Set(await deps.mutedUserIds(opts.room, recipients));
+      recipients = recipients.filter((id) => !muted.has(id));
+    }
     await sendPushToUsers(recipients, buildPushPayload(opts), deps);
   } catch (err) {
     logger.error({ err }, "Push notification failed");

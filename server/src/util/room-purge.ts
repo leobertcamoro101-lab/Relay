@@ -1,9 +1,11 @@
 import Message from "../models/messages.js";
+import mongoose from "mongoose";
 import ReadState from "../models/read-state.js";
+import RoomMute from "../models/room-mute.js";
 import { deleteAttachmentFile } from "./attachment-cleanup.js";
 
 // Removes everything that belonged to a deleted room: its messages, the files
-// attached to them (Cloudinary), and every user's read marker for it. Best
+// attached to them (Cloudinary), every user's read marker and mute for it. Best
 // effort: the room itself is already gone, so a failure here only leaves
 // orphaned data behind and must never fail the request.
 //
@@ -23,6 +25,8 @@ export async function purgeRoom(
 
     await Message.deleteMany({ room: roomId });
     await ReadState.deleteMany({ room: roomId });
+    // Mutes of the deleted room. Skipped without a database connection (tests).
+    if (mongoose.connection.readyState === 1) await RoomMute.deleteMany({ room: roomId });
     await Promise.allSettled(urls.map((url) => deleteFile(url)));
   } catch (err) {
     console.error("Failed to purge room data:", err);

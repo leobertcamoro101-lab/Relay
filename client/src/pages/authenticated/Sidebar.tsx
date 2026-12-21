@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { Trash2, X, MoreVertical, Plus } from 'lucide-react';
+import { Trash2, X, MoreVertical, Plus, BellOff } from 'lucide-react';
 import type { User, ConversationSummary, CustomRoom } from '../../types';
 import AccountMenu from './AccountMenu';
 import ConfirmDialog from '../../components/ConfirmDialog';
@@ -33,6 +33,7 @@ interface SidebarProps {
   onStartConversation: (userId: string) => void;
   onDeleteConversation: (roomId: string) => void;
   unread?: Record<string, number>;   // room -> unread count (dot when > 0)
+  muted?: ReadonlySet<string>;       // rooms / DMs the user muted: shown with a bell-off icon
   activity?: Record<string, number>; // room -> last message time (newest sorted first)
   customRooms?: CustomRoom[];        // rooms people created, listed after the built-in ones
   onCreateRoom?: (name: string) => Promise<string | null>; // omit to hide the "+" button
@@ -53,6 +54,10 @@ const UnreadDot = () => (
   />
 );
 
+const MutedIcon = () => (
+  <BellOff size={14} role="img" aria-label="Muted" className="shrink-0 text-relay-ink-subtle" />
+);
+
 const conversationLabel = (conversation: ConversationSummary) =>
   conversation.otherUser
     ? `${conversation.otherUser.firstName} ${conversation.otherUser.lastName}`
@@ -70,6 +75,7 @@ const Sidebar = ({
   onStartConversation,
   onDeleteConversation,
   unread = {},
+  muted,
   activity = {},
   customRooms = [],
   onCreateRoom,
@@ -234,6 +240,7 @@ const Sidebar = ({
                   >
                     <span className="flex-1 truncate"># {room}</span>
                     {unread[room] > 0 && <UnreadDot />}
+                    {muted?.has(room) && <MutedIcon />}
                   </button>
                 );
               }
@@ -255,6 +262,7 @@ const Sidebar = ({
                   >
                     <span className="flex-1 truncate"># {room}</span>
                     {unread[room] > 0 && <UnreadDot />}
+                    {muted?.has(room) && <MutedIcon />}
                   </button>
                   {/* Only for rooms you made. sr-only (not display:none) when hidden: still reachable by keyboard and screen readers. */}
                   {custom.mine && onDeleteRoom && (
@@ -330,6 +338,7 @@ const Sidebar = ({
                       {label}
                     </span>
                     {unread[conversation.roomId] > 0 && <UnreadDot />}
+                    {muted?.has(conversation.roomId) && <MutedIcon />}
                   </button>
                   {/* sr-only (not display:none) when hidden: stays reachable by keyboard and screen readers. */}
                   <div className={`flex items-center gap-1 ${showOptions ? '' : 'sr-only'} group-hover:not-sr-only group-focus-within:not-sr-only`}>

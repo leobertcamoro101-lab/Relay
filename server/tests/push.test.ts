@@ -98,6 +98,7 @@ describe("pushRecipientIds", () => {
 const makeDeps = (over: Partial<PushDeps> = {}): PushDeps => ({
   findSubscriptions: vi.fn(async (ids: string[]) => ids.map((id) => ({ endpoint: `${FCM}/${id}`, ...KEYS }))),
   subscribedUserIds: vi.fn(async () => ["a", "b", "s"]),
+  mutedUserIds: vi.fn(async () => [] as string[]),
   send: vi.fn(async () => ({})),
   remove: vi.fn(async () => ({})),
   ...over,
@@ -156,6 +157,22 @@ describe("pushForMessage", () => {
     const deps = makeDeps();
     await pushForMessage({ ...msg, room: "secret", canJoin: (_r, id) => id === "b" }, deps);
     expect(deps.findSubscriptions).toHaveBeenCalledWith(["b"]);
+  });
+  it("skips users who muted the room", async () => {
+    const deps = makeDeps({ mutedUserIds: vi.fn(async () => ["a"]) });
+    await pushForMessage({ ...msg, room: "general" }, deps);
+    expect(deps.mutedUserIds).toHaveBeenCalledWith("general", ["a", "b"]);
+    expect(deps.findSubscriptions).toHaveBeenCalledWith(["b"]);
+  });
+  it("a muted DM sends nothing", async () => {
+    const deps = makeDeps({ mutedUserIds: vi.fn(async () => ["r"]) });
+    await pushForMessage({ ...msg, room: "dm_s_r" }, deps);
+    expect(deps.send).not.toHaveBeenCalled();
+  });
+  it("does not look up mutes when nobody would be notified", async () => {
+    const deps = makeDeps();
+    await pushForMessage({ ...msg, room: "dm_s_r", isViewing: () => true }, deps);
+    expect(deps.mutedUserIds).not.toHaveBeenCalled();
   });
   it("sends nothing when everyone is viewing", async () => {
     const deps = makeDeps();
