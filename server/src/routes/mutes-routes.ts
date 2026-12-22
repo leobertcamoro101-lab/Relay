@@ -7,6 +7,6 @@ const router = express.Router();
 router.use(checkAuth);
 
 router.get("/", mutesController.getMutes);
-router.put("/:room", mutesController.setMute);
+router.patch("/:room", mutesController.setMute);
 
 export default router;

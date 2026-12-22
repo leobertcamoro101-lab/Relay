@@ -19,7 +19,7 @@ const getMutes = async (req: AuthRequest, res: Response, next: NextFunction) => 
   }
 };
 
-// PUT /api/mutes/:room { muted: boolean }
+// PATCH /api/mutes/:room { muted: boolean }
 // Muting needs a room you can actually be in (so nobody stores made-up rooms);
 // unmuting is always allowed, which also lets you clear a deleted room.
 const setMute = async (req: AuthRequest, res: Response, next: NextFunction) => {

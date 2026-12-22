@@ -37,7 +37,7 @@ describe("useMutedRooms", () => {
     expect(result.current.isMuted("general")).toBe(true);
     const [url, init] = fetchMock.mock.calls.at(-1)!;
     expect(url).toBe("http://api.test/mutes/general");
-    expect(init.method).toBe("PUT");
+    expect(init.method).toBe("PATCH");
     expect(JSON.parse(init.body)).toEqual({ muted: true });
   });
 

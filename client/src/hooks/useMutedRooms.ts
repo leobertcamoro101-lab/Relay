@@ -51,7 +51,7 @@ export function useMutedRooms(token: string | null | undefined) {
       apply(next);
       try {
         const res = await fetch(`${API()}/${encodeURIComponent(room)}`, {
-          method: "PUT",
+          method: "PATCH",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
           body: JSON.stringify({ muted: next }),
         });
