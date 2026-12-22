@@ -13,6 +13,7 @@
 import "./instrument.js";
 import jwt from "jsonwebtoken";
 import User from "./models/user.js";
+import mongoose from "mongoose";
 import "dotenv/config";
 import http from "node:http";
 import { randomUUID } from "node:crypto";
@@ -38,7 +39,8 @@ import { buildReplySnapshot, isValidMessageId } from "./util/reply.js";
 import { cleanString } from "./util/clean-string.js";
 import { isSessionCurrent } from "./util/session.js";
 import { getUnreadRecipients } from "./util/unread.js";
-import { getUnreadSnapshot, markRoomRead } from "./models/read-state.js";
+import { getUnreadSnapshot, markRoomRead, getRoomReadMarks } from "./models/read-state.js";
+import { buildReaders } from "./util/receipts.js";
 import { pushForMessage } from "./util/push.js";
 import app from "./app.js";
 
@@ -109,6 +111,40 @@ function notifyPush(room: string, sender: ClientState, text: string, attachmentN
     isViewing: (userId) => viewing.has(userId),
   });
 }
+
+// Read receipts. Only connections that asked for them (JOIN.receipts) get them,
+// so older clients see no new message types.
+const wantsReceipts = new WeakSet<ClientState>();
+
+// Tells everyone in `room` who has seen what. Best effort: never throws.
+async function pushReceipts(room: string): Promise<void> {
+  try {
+    const members = getRoomMembers(room);
+    if (!members.some((m) => wantsReceipts.has(m))) return;
+    const marks = await getRoomReadMarks(room);
+    const present = members.map((m) => {
+      const h = hiddenSince.get(m);
+      return { userId: m.userId, visible: h === undefined, hiddenAt: h };
+    });
+    const names: Record<string, string> = {};
+    for (const m of members) names[m.userId] = m.username;
+    const missing = [...new Set(marks.map((k) => k.userId))].filter((id) => !names[id]);
+    if (missing.length > 0 && mongoose.connection.readyState === 1) {
+      const users = await User.find({ _id: { $in: missing } }).select("name").lean();
+      for (const u of users) names[String(u._id)] = String(u.name).slice(0, 20);
+    }
+    const readers = buildReaders({ marks, present, names });
+    for (const m of getRoomMembers(room)) {
+      if (wantsReceipts.has(m)) send(m.ws, { type: "READ_RECEIPTS", room, readers });
+    }
+  } catch (err) {
+    console.error("Failed to send read receipts:", err);
+  }
+}
+// Saves the read marker first, so the receipt reflects it.
+const markReadThenReceipts = (userId: string, room: string, at: Date = new Date()): void => {
+  void markRoomRead(userId, room, at).then(() => pushReceipts(room));
+};
 
 function notifyUnread(room: string, senderUserId: string, timestamp: number): void {
   for (const c of getUnreadRecipients(activeClients, room, senderUserId, canJoinRoom, (c) => hiddenSince.has(c))) {
@@ -243,6 +279,7 @@ wss.on("connection", (ws: WebSocket, request) => {
       const joinedHidden = data.hidden === true;
       if (joinedHidden) hiddenSince.set(client, 0);
       else hiddenSince.delete(client);
+      if (data.receipts === true) wantsReceipts.add(client);
 
       let history: Awaited<ReturnType<typeof getRecentMessages>> = [];
       try{
@@ -278,7 +315,8 @@ wss.on("connection", (ws: WebSocket, request) => {
       });
 
       // The user is now looking at this room, so it counts as read.
-      if (!joinedHidden) void markRoomRead(client.userId, room);
+      if (!joinedHidden) markReadThenReceipts(client.userId, room);
+      else void pushReceipts(room);
 
       broadcast(
         room,
@@ -349,10 +387,13 @@ wss.on("connection", (ws: WebSocket, request) => {
       case "VISIBILITY": {
         if (!client) return;
         if (data.visible === false) {
-          if (!hiddenSince.has(client)) hiddenSince.set(client, Date.now());
+          if (!hiddenSince.has(client)) {
+            hiddenSince.set(client, Date.now());
+            void pushReceipts(client.room);
+          }
         } else if (hiddenSince.has(client)) {
           hiddenSince.delete(client);
-          void markRoomRead(client.userId, client.room); // looking again: read
+          markReadThenReceipts(client.userId, client.room); // looking again: read
         }
         break;
       }
@@ -381,8 +422,8 @@ wss.on("connection", (ws: WebSocket, request) => {
         const oldRoom = client.room;
         // Leaving a room means everything in it was seen; entering one reads it.
         // (up to when the tab was hidden, if it is)
-        void markRoomRead(client.userId, oldRoom, readAt(client));
-        void markRoomRead(client.userId, newRoom, readAt(client));
+        markReadThenReceipts(client.userId, oldRoom, readAt(client));
+        markReadThenReceipts(client.userId, newRoom, readAt(client));
         leaveRoom(oldRoom, client.id);
         broadcast(oldRoom, {
           type: "USER_LEFT",
@@ -563,7 +604,7 @@ wss.on("connection", (ws: WebSocket, request) => {
     }
     if (!client) return;
     activeClients.delete(client);
-    void markRoomRead(client.userId, client.room, readAt(client));
+    markReadThenReceipts(client.userId, client.room, readAt(client));
     leaveRoom(client.room, client.id);
     broadcast(client.room, {
       type: "USER_LEFT",

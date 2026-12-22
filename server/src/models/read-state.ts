@@ -41,6 +41,13 @@ export async function markRoomRead(userId: string, room: string, at: Date = new 
   }
 }
 
+// Everyone's saved read marker for one room (for read receipts).
+export async function getRoomReadMarks(room: string): Promise<{ userId: string; lastReadAt: Date }[]> {
+  if (!dbReady()) return [];
+  const docs = await ReadState.find({ room }).select("userId lastReadAt").limit(200).lean();
+  return docs.map((d) => ({ userId: d.userId, lastReadAt: d.lastReadAt }));
+}
+
 // Unread counts + newest-message times for every room this user can see:
 // the public rooms (built-in and user-created) plus their DMs.
 export async function getUnreadSnapshot(userId: string, excludeRoom: string): Promise<UnreadSnapshot> {

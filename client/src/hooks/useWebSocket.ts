@@ -12,6 +12,7 @@
 // We wrap this in a custom hook to make it
 // reusable and React-friendly.
 // ============================================
+import { parseReaders, type Reader } from "../utils/receipts";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { clearLastRoom } from "../utils/lastRoom";
 import type { ChatMessage, ConnectionStatus, MessageAttachment, TypingUser, User } from "../types";
@@ -30,7 +31,8 @@ interface ServerMessage {
     | "MESSAGE_EDITED"   // NEW
     | "REACTIONS_UPDATED"
     | "MESSAGE_DELETED"   // NEW
-    | "UNREAD";
+    | "UNREAD"
+    | "READ_RECEIPTS";
   userId?: string;
   username?: string;
   room?: string;
@@ -56,6 +58,8 @@ export const useWebSocket = () => {
   // Session-only: not persisted, so a page refresh starts clean.
   const [unreadRooms, setUnreadRooms] = useState<Record<string, number>>({});
   const [roomActivity, setRoomActivity] = useState<Record<string, number>>({});
+  // Who has seen this room's messages (read receipts). Empty until the server says.
+  const [readers, setReaders] = useState<Reader[]>([]);
   const roomRef = useRef("general"); // current room, readable inside the socket handler
   const typingTimeouts = useRef<Record<string, ReturnType<typeof setTimeout>>>(
     {},
@@ -79,7 +83,7 @@ export const useWebSocket = () => {
   ws.onopen = () => {
     if (wsRef.current !== ws) return; // a newer connection already replaced this one
     setStatus("connected");
-    ws.send(JSON.stringify({ type: "JOIN", token, room, hidden: document.hidden }));
+    ws.send(JSON.stringify({ type: "JOIN", token, room, hidden: document.hidden, receipts: true }));
   };
 
   ws.onmessage = (event: MessageEvent) => {
@@ -127,6 +131,11 @@ export const useWebSocket = () => {
         setRoomActivity((prev) => ({ ...prev, [room]: at }));
         break;
       }
+
+      case "READ_RECEIPTS":
+        // A receipt for a room you've since left can arrive late: ignore it.
+        if (data.room === roomRef.current) setReaders(parseReaders(data.readers));
+        break;
 
       case "USER_JOINED":
         setUsers(data.users || []);
@@ -176,6 +185,7 @@ export const useWebSocket = () => {
         setOnlineCount(data.onlineCount || 0);
         setMessages(data.messages || []);
         setTypingUsers([]);
+        setReaders([]);
         break;
 
       case "MESSAGE_EDITED":
@@ -336,5 +346,6 @@ export const useWebSocket = () => {
     toggleReaction,
     unreadRooms,
     roomActivity,
+    readers,
   };
 };

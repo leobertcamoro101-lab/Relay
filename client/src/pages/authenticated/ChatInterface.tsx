@@ -83,6 +83,7 @@ function ChatInterface() {
     deleteMessage,   // NEW
     toggleReaction,
     unreadRooms = NO_ROOM_STATE,
+    readers,
     roomActivity = NO_ROOM_STATE,
   } = useWebSocket();
 
@@ -375,6 +376,7 @@ function ChatInterface() {
           onToggleReaction={toggleReaction}
           onReply={handleReply}
           jumpRequest={jumpRequest}
+          readers={readers}
         />
 
         {/* Input */}

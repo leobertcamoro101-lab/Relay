@@ -82,7 +82,7 @@ describe("useWebSocket", () => {
 
     expect(result.current.status).toBe("connected");
     expect(latestSocket().sent).toEqual([
-      JSON.stringify({ type: "JOIN", token: "tok", room: "general", hidden: false }),
+      JSON.stringify({ type: "JOIN", token: "tok", room: "general", hidden: false, receipts: true }),
     ]);
   });
 
@@ -278,7 +278,7 @@ describe("useWebSocket", () => {
     act(() => result.current.deleteMessage("m1"));
 
     expect(latestSocket().sent).toEqual([
-      JSON.stringify({ type: "JOIN", token: "tok", room: "general", hidden: false }),
+      JSON.stringify({ type: "JOIN", token: "tok", room: "general", hidden: false, receipts: true }),
       JSON.stringify({ type: "MESSAGE", text: "hello" }),
       JSON.stringify({ type: "TYPING", isTyping: true }),
       JSON.stringify({ type: "SWITCH_ROOM", room: "tech" }),
@@ -308,5 +308,39 @@ describe("useWebSocket", () => {
     unmount();
 
     expect(socket.readyState).toBe(FakeWebSocket.CLOSED);
+  });
+
+  describe("read receipts", () => {
+    const open = () => {
+      const { result } = renderHook(() => useWebSocket());
+      act(() => result.current.connect("tok", "general"));
+      act(() => latestSocket().simulateOpen());
+      act(() => latestSocket().simulateMessage({ type: "WELCOME", userId: "u1", username: "Alice", room: "general" }));
+      return result;
+    };
+    const readers = [{ userId: "u2", username: "Bob", at: 5, live: true }];
+
+    it("starts empty and stores READ_RECEIPTS for the open room", () => {
+      const result = open();
+      expect(result.current.readers).toEqual([]);
+      act(() => latestSocket().simulateMessage({ type: "READ_RECEIPTS", room: "general", readers }));
+      expect(result.current.readers).toEqual(readers);
+    });
+    it("ignores receipts for another room", () => {
+      const result = open();
+      act(() => latestSocket().simulateMessage({ type: "READ_RECEIPTS", room: "tech", readers }));
+      expect(result.current.readers).toEqual([]);
+    });
+    it("drops malformed entries", () => {
+      const result = open();
+      act(() => latestSocket().simulateMessage({ type: "READ_RECEIPTS", room: "general", readers: [{ nope: 1 }, ...readers] }));
+      expect(result.current.readers).toEqual(readers);
+    });
+    it("clears when you switch rooms", () => {
+      const result = open();
+      act(() => latestSocket().simulateMessage({ type: "READ_RECEIPTS", room: "general", readers }));
+      act(() => latestSocket().simulateMessage({ type: "ROOM_SWITCHED", room: "tech", users: [], onlineCount: 0, messages: [] }));
+      expect(result.current.readers).toEqual([]);
+    });
   });
 });

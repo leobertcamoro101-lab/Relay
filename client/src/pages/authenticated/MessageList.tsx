@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { formatSeen, seenByNames, type Reader } from "../../utils/receipts";
 import { useMessageEditing } from "../../hooks/useMessageEditing";
 import { useClickOutside } from "../../hooks/useClickOutside";
 import { useMenuKeyboard } from "../../hooks/useMenuKeyboard";
@@ -29,6 +30,7 @@ const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 interface MessageListProps {
+  readers?: Reader[]; // who has seen the room (read receipts); omit to hide "Seen by"
   messages: ChatMessage[];
   currentUser: User | null;
   typingUsers: TypingUser[];
@@ -49,6 +51,7 @@ const MessageList = ({
   onToggleReaction,
   onReply,
   jumpRequest,
+  readers,
 }: MessageListProps) => {
   const bottomRef = useRef<HTMLDivElement>(null);
   const { editingId, editText, setEditText, startEdit, cancelEdit: cancelTextEdit } = useMessageEditing(onEditMessage);
@@ -143,6 +146,18 @@ const MessageList = ({
   };
 
 
+
+  // Read receipts show under your latest message only.
+  let lastMineIndex = -1;
+  if (readers) {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const m = messages[i];
+      if (m.type !== "SYSTEM" && (m.userId === currentUser?.id || m.isMine)) {
+        lastMineIndex = i;
+        break;
+      }
+    }
+  }
 
   return (
 
@@ -291,6 +306,14 @@ const MessageList = ({
                 {msg.timestamp ? formatTime(msg.timestamp) : ""}
                 {msg.edited ? " (edited)" : ""}
               </span>
+              {i === lastMineIndex && msg.timestamp && readers && (() => {
+                const seen = formatSeen(seenByNames(readers, msg.timestamp, currentUser?.id));
+                return seen ? (
+                  <span aria-live="off" data-testid="seen-by" className="text-xs text-relay-ink-subtle mx-1 break-words">
+                    {seen}
+                  </span>
+                ) : null;
+              })()}
             </div>
           </div>
         );

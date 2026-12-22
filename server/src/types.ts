@@ -13,11 +13,6 @@ export interface Attachment {
   name: string;
   type: string;
   size: number;
-  // Pixel size of an image/video, reported by Cloudinary at upload time. Lets
-  // the client reserve the right amount of room before the file loads (no
-  // layout jump) and show it uncropped. Absent on documents and older messages.
-  width?: number;
-  height?: number;
 }
 
 // ---- Messages the client sends to the server ----
@@ -28,6 +23,7 @@ export interface JoinMessage {
   token: string;
   room: string;
   hidden?: boolean; // tab was already hidden when it connected
+  receipts?: boolean; // this client understands READ_RECEIPTS and wants them
 }
 
 export interface ChatMessageIn {
@@ -180,6 +176,14 @@ export interface UnreadMessageOut {
   timestamp: number;
 }
 
+// Who has seen this room's messages. Only sent to clients that asked for it
+// (JOIN.receipts), whenever someone reads, leaves or comes back.
+export interface ReadReceiptsMessage {
+  type: 'READ_RECEIPTS';
+  room: string;
+  readers: { userId: string; username: string; at: number; live: boolean }[];
+}
+
 export type ServerMessage =
   | WelcomeMessage
   | ChatMessageOut
@@ -190,4 +194,5 @@ export type ServerMessage =
   | MessageEditedMessage    // NEW
   | ReactionsUpdatedMessage
   | MessageDeletedMessage  // NEW
-  | UnreadMessageOut;
+  | UnreadMessageOut
+  | ReadReceiptsMessage;
