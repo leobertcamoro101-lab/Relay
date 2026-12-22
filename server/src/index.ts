@@ -40,7 +40,7 @@ import { cleanString } from "./util/clean-string.js";
 import { isSessionCurrent } from "./util/session.js";
 import { getUnreadRecipients } from "./util/unread.js";
 import { getUnreadSnapshot, markRoomRead, getRoomReadMarks } from "./models/read-state.js";
-import { buildReaders } from "./util/receipts.js";
+import { buildReaders, displayName } from "./util/receipts.js";
 import { pushForMessage } from "./util/push.js";
 import app from "./app.js";
 
@@ -130,8 +130,11 @@ async function pushReceipts(room: string): Promise<void> {
     for (const m of members) names[m.userId] = m.username;
     const missing = [...new Set(marks.map((k) => k.userId))].filter((id) => !names[id]);
     if (missing.length > 0 && mongoose.connection.readyState === 1) {
-      const users = await User.find({ _id: { $in: missing } }).select("name").lean();
-      for (const u of users) names[String(u._id)] = String(u.name).slice(0, 20);
+      const users = await User.find({ _id: { $in: missing } }).select("name firstName lastName").lean();
+      for (const u of users) {
+        const n = displayName(u);
+        if (n) names[String(u._id)] = n;
+      }
     }
     const readers = buildReaders({ marks, present, names });
     for (const m of getRoomMembers(room)) {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildReaders, MAX_READERS } from "../../src/util/receipts.js";
+import { buildReaders, displayName, MAX_READERS } from "../../src/util/receipts.js";
 
 const d = (ms: number) => new Date(ms);
 const names = { a: "Alan", b: "Bea", c: "Cy" };
@@ -51,4 +51,16 @@ describe("buildReaders", () => {
     const nm = Object.fromEntries(marks.map((m) => [m.userId, m.userId]));
     expect(buildReaders({ marks, present: [], names: nm })).toHaveLength(MAX_READERS);
   });
+});
+
+describe("displayName", () => {
+  it("uses name when present", () => expect(displayName({ name: "Leobert Camoro" })).toBe("Leobert Camoro"));
+  it("falls back to first + last (name is a virtual that lean() drops)", () =>
+    expect(displayName({ firstName: "Leobert", lastName: "Camoro" })).toBe("Leobert Camoro"));
+  it("never produces the text 'undefined'", () => {
+    expect(displayName({})).toBe("");
+    expect(displayName({ firstName: "Leo" })).toBe("Leo");
+  });
+  it("caps at 20 characters like connection names", () =>
+    expect(displayName({ name: "x".repeat(40) })).toHaveLength(20));
 });

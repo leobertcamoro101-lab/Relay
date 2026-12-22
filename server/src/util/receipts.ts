@@ -50,3 +50,12 @@ export function buildReaders(opts: {
   readers.sort((a, b) => Number(b.live) - Number(a.live) || b.at - a.at);
   return readers.slice(0, MAX_READERS);
 }
+
+// The name shown for someone, matching how the server names a connection
+// (`name`, capped at 20). `name` may be a virtual (firstName + lastName) that
+// a lean query does not return, so fall back to the parts. "" when unknown.
+export function displayName(u: { name?: unknown; firstName?: unknown; lastName?: unknown }): string {
+  const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  const full = str(u.name) || [str(u.firstName), str(u.lastName)].filter(Boolean).join(" ");
+  return full.slice(0, 20);
+}
