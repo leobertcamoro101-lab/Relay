@@ -6,8 +6,6 @@ export interface IAttachment {
   name: string;
   type: string;
   size: number;
-  width?: number;
-  height?: number;
 }
 
 export interface IMessage extends Document {
@@ -19,6 +17,7 @@ export interface IMessage extends Document {
   attachment?: IAttachment; // NEW
   reactions?: Record<string, string[]>; // emoji -> userIds who reacted
   replyTo?: { id: string; username: string; text: string; attachmentName?: string };
+  mentions?: { userId: string; username: string }[]; // people @mentioned in the text
   createdAt: Date;
 }
 
@@ -28,9 +27,6 @@ const attachmentSchema = new Schema<IAttachment>(
     name: { type: String, required: true, maxlength: 255 },
     type: { type: String, required: true, maxlength: 100 },
     size: { type: Number, required: true, min: 0 },
-    // optional pixel size for images/video (see types.ts)
-    width: { type: Number, min: 1, max: 20000 },
-    height: { type: Number, min: 1, max: 20000 },
   },
   { _id: false } // just metadata alongside the message, no need for its own id
 );
@@ -41,6 +37,14 @@ const replySchema = new Schema(
     username: { type: String, required: true, maxlength: 100 },
     text: { type: String, default: "", maxlength: 200 },
     attachmentName: { type: String, maxlength: 255 },
+  },
+  { _id: false }
+);
+
+const mentionSchema = new Schema(
+  {
+    userId: { type: String, required: true },
+    username: { type: String, required: true, maxlength: 100 },
   },
   { _id: false }
 );
@@ -61,6 +65,7 @@ const messageSchema = new Schema<IMessage>(
     // with $addToSet/$pull (see TOGGLE_REACTION in index.ts).
     reactions: { type: Schema.Types.Mixed, required: false },
     replyTo: { type: replySchema, required: false },
+    mentions: { type: [mentionSchema], required: false, default: undefined },
   },
   { timestamps: true }
 );
@@ -90,6 +95,7 @@ export async function getRecentMessages(room: string, limit = 50) {
     attachment: m.attachment, // NEW — carries through on room history/rejoin too
     reactions: normalizeReactions(m.reactions),
     replyTo: m.replyTo,
+    mentions: m.mentions,
   }));
 }
 

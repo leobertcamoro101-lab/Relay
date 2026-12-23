@@ -14,6 +14,7 @@ import { useConversations } from "../../hooks/useConversations";
 import { useRooms } from "../../hooks/useRooms";
 import { useUnreadTitle } from "../../hooks/useUnreadTitle";
 import { useMutedRooms } from "../../hooks/useMutedRooms";
+import type { MentionPerson } from "../../utils/mentions";
 import { useMessageSearch } from "../../hooks/useMessageSearch";
 import { useMessageNotifications } from "../../hooks/useMessageNotifications";
 import { usePushSync } from "../../hooks/usePushSync";
@@ -84,6 +85,7 @@ function ChatInterface() {
     toggleReaction,
     unreadRooms = NO_ROOM_STATE,
     readers,
+    mentionRooms,
     roomActivity = NO_ROOM_STATE,
   } = useWebSocket();
 
@@ -160,8 +162,11 @@ function ChatInterface() {
   // The raw unreadRooms still feeds the room/DM discovery effects above.
   const visibleUnread = useMemo(() => {
     if (mutedRooms.size === 0) return unreadRooms;
-    return Object.fromEntries(Object.entries(unreadRooms).filter(([room]) => !mutedRooms.has(room)));
-  }, [unreadRooms, mutedRooms]);
+    // A muted room stays quiet, except when someone @mentioned you in it.
+    return Object.fromEntries(
+      Object.entries(unreadRooms).filter(([room]) => !mutedRooms.has(room) || mentionRooms?.[room]),
+    );
+  }, [unreadRooms, mutedRooms, mentionRooms]);
   const hasUnread = Object.keys(visibleUnread).length > 0;
   useUnreadTitle(visibleUnread); // "(3) Relay" in the browser tab
   usePushSync(token);
@@ -205,6 +210,22 @@ function ChatInterface() {
 
   const isDM = currentRoom.startsWith("dm_");
   const dmPartner = isDM ? users.find((u) => u.id !== currentUser?.id) : null;
+  // People you can @mention in a room: who is online now plus your DM contacts.
+  // Not offered in a DM, where the other person is notified anyway.
+  const mentionCandidates = useMemo<MentionPerson[] | undefined>(() => {
+    if (isDM) return undefined;
+    const byId = new Map<string, MentionPerson>();
+    for (const c of conversations) {
+      const o = c.otherUser;
+      if (!o) continue;
+      const name = `${o.firstName} ${o.lastName}`.trim().slice(0, 20);
+      if (name) byId.set(o.id, { id: o.id, username: name });
+    }
+    for (const u of users) {
+      if (u.id !== currentUser?.id && u.username) byId.set(u.id, { id: u.id, username: u.username });
+    }
+    return [...byId.values()];
+  }, [isDM, conversations, users, currentUser?.id]);
   const roomLabel = isDM ? (dmPartner?.username ?? "Direct Message") : `# ${currentRoom}`;
 
   // Auto-join using the logged-in user's name — no manual username entry
@@ -385,6 +406,7 @@ function ChatInterface() {
           onTyping={sendTyping}
           replyingTo={replyingTo}
           onCancelReply={() => setReplyingTo(null)}
+          mentionCandidates={mentionCandidates}
         />
       </main>
     </div>

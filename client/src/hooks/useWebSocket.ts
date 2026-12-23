@@ -60,6 +60,8 @@ export const useWebSocket = () => {
   const [roomActivity, setRoomActivity] = useState<Record<string, number>>({});
   // Who has seen this room's messages (read receipts). Empty until the server says.
   const [readers, setReaders] = useState<Reader[]>([]);
+  // Rooms with an unread message that @mentions you (a muted room still shows a dot for these).
+  const [mentionRooms, setMentionRooms] = useState<Record<string, true>>({});
   const roomRef = useRef("general"); // current room, readable inside the socket handler
   const typingTimeouts = useRef<Record<string, ReturnType<typeof setTimeout>>>(
     {},
@@ -104,6 +106,9 @@ export const useWebSocket = () => {
         // dots and merges room activity (newest wins) so the sidebar is sorted
         // from the first render, even after a refresh or on another device.
         setUnreadRooms({ ...((data.unread as Record<string, number> | undefined) ?? {}) });
+        setMentionRooms(
+          Object.fromEntries(((data.mentions as string[] | undefined) ?? []).map((r) => [r, true] as const)),
+        );
         setRoomActivity((prev) => {
           const next = { ...prev };
           for (const [room, at] of Object.entries((data.activity as Record<string, number> | undefined) ?? {})) {
@@ -129,6 +134,7 @@ export const useWebSocket = () => {
         const at = typeof data.timestamp === "number" ? data.timestamp : Date.now();
         setUnreadRooms((prev) => ({ ...prev, [room]: (prev[room] ?? 0) + 1 }));
         setRoomActivity((prev) => ({ ...prev, [room]: at }));
+        if (data.mention === true) setMentionRooms((prev) => ({ ...prev, [room]: true }));
         break;
       }
 
@@ -176,6 +182,12 @@ export const useWebSocket = () => {
         roomRef.current = data.room!;
         // opening a room reads it
         setUnreadRooms((prev) => {
+          if (!(data.room! in prev)) return prev;
+          const rest = { ...prev };
+          delete rest[data.room!];
+          return rest;
+        });
+        setMentionRooms((prev) => {
           if (!(data.room! in prev)) return prev;
           const rest = { ...prev };
           delete rest[data.room!];
@@ -245,9 +257,9 @@ export const useWebSocket = () => {
   // wire payload shape for existing text-only messages doesn't change.
   // replyTo is the id of the message being replied to; the server validates it
   // and attaches the quoted snapshot.
-  const sendMessage = useCallback((text: string, attachment?: MessageAttachment, replyTo?: string) => {
+  const sendMessage = useCallback((text: string, attachment?: MessageAttachment, replyTo?: string, mentions?: string[]) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({ type: "MESSAGE", text, attachment, replyTo }));
+      wsRef.current.send(JSON.stringify({ type: "MESSAGE", text, attachment, replyTo, mentions }));
     }
   }, []);
 
@@ -347,5 +359,6 @@ export const useWebSocket = () => {
     unreadRooms,
     roomActivity,
     readers,
+    mentionRooms,
   };
 };

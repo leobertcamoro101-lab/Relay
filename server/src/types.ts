@@ -31,6 +31,7 @@ export interface ChatMessageIn {
   text: string;
   attachment?: Attachment; // NEW
   replyTo?: string; // id of the message being replied to (same room)
+  mentions?: string[]; // ids of people @mentioned in the text (rooms only)
 }
 
 export interface TypingMessageIn {
@@ -95,6 +96,7 @@ export interface WelcomeMessage {
   // being its own message so nothing arrives between WELCOME and the next event.
   unread?: Record<string, number>;   // room -> unread count (rooms > 0 only)
   activity?: Record<string, number>; // room -> newest message time (ms)
+  mentions?: string[]; // unread rooms that hold an @mention of you (only when any)
 }
 
 // Snapshot of the quoted message, stored with the reply (see util/reply.ts).
@@ -116,6 +118,7 @@ export interface ChatMessageOut {
   attachment?: Attachment; // NEW
   reactions?: Record<string, string[]>;
   replyTo?: ReplyPreview;
+  mentions?: { userId: string; username: string }[];
 }
 
 export interface UserJoinedMessage {
@@ -174,6 +177,7 @@ export interface UnreadMessageOut {
   type: 'UNREAD';
   room: string;
   timestamp: number;
+  mention?: true; // this message @mentions you (a muted room still shows a dot)
 }
 
 // Who has seen this room's messages. Only sent to clients that asked for it

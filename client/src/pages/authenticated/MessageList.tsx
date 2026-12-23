@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatSeen, seenByNames, type Reader } from "../../utils/receipts";
+import { splitMentions } from "../../utils/mentions";
 import { useMessageEditing } from "../../hooks/useMessageEditing";
 import { useClickOutside } from "../../hooks/useClickOutside";
 import { useMenuKeyboard } from "../../hooks/useMenuKeyboard";
@@ -280,7 +281,25 @@ const MessageList = ({
                     )}
                     {msg.text && (
                       <p className={`break-words ${msg.attachment ? "px-4 py-2" : ""}`}>
-                        {msg.text}
+                        {splitMentions(msg.text, msg.mentions).map((part, k) =>
+                          part.mention ? (
+                            <span
+                              key={k}
+                              data-mention={part.mention.userId}
+                              className={`font-semibold rounded px-0.5 ${
+                                part.mention.userId === currentUser?.id
+                                  ? "bg-relay-accent/20 text-relay-accent-text"
+                                  : isMine
+                                    ? "underline underline-offset-2"
+                                    : "text-relay-accent-text"
+                              }`}
+                            >
+                              {part.text}
+                            </span>
+                          ) : (
+                            part.text
+                          ),
+                        )}
                       </p>
                     )}
                   </div>

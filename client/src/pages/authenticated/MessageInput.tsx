@@ -1,20 +1,27 @@
-import { useState, useRef, useCallback, useContext, useEffect } from 'react';
+import { useState, useRef, useCallback, useContext, useEffect, useLayoutEffect } from 'react';
 import { Paperclip, File as FileIcon, X, CornerUpLeft } from 'lucide-react';
 import { AuthContext } from '../../context/auth-context';
 import { useHttpClient } from '../../hooks/useHttpClient';
 import FilePicker from '../../components/FilePicker';
 import { ATTACHMENT_ACCEPT, MAX_ATTACHMENT_BYTES, formatFileSize, pixelSize } from '../../utils/attachments';
+import { activeMentionQuery, insertMention, matchPeople, mentionIdsInText, type MentionPerson } from '../../utils/mentions';
 import type { MessageAttachment, ReplyPreview } from '../../types';
 
 interface MessageInputProps {
-  onSend: (text: string, attachment?: MessageAttachment, replyTo?: string) => void;
+  onSend: (text: string, attachment?: MessageAttachment, replyTo?: string, mentions?: string[]) => void;
   onTyping: (isTyping: boolean) => void;
   replyingTo?: ReplyPreview | null; // message being replied to, if any
   onCancelReply?: () => void;
+  mentionCandidates?: MentionPerson[]; // people you can @mention here; omit (e.g. in a DM) to turn @ off
 }
 
-const MessageInput = ({ onSend, onTyping, replyingTo, onCancelReply }: MessageInputProps) => {
+const MessageInput = ({ onSend, onTyping, replyingTo, onCancelReply, mentionCandidates }: MessageInputProps) => {
   const [text, setText] = useState('');
+  const [caret, setCaret] = useState(0);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [mentionDismissed, setMentionDismissed] = useState(false);
+  const pendingCaret = useRef<number | null>(null);
+  const pickedMentions = useRef<Map<string, string>>(new Map()); // id -> name of people picked from the @ list
   const textInputRef = useRef<HTMLInputElement>(null);
   const typingRef = useRef(false);
   const typingTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -65,8 +72,35 @@ const MessageInput = ({ onSend, onTyping, replyingTo, onCancelReply }: MessageIn
     );
   };
 
+  const mentionQuery = mentionCandidates && mentionCandidates.length > 0 ? activeMentionQuery(text, caret) : null;
+  const mentionOptions =
+    mentionQuery && !mentionDismissed ? matchPeople(mentionCandidates ?? [], mentionQuery.query) : [];
+  const mentionOpen = mentionOptions.length > 0;
+
+  const pickMention = (person: MentionPerson) => {
+    if (!mentionQuery) return;
+    const next = insertMention(text, mentionQuery.start, caret, person.username);
+    pickedMentions.current.set(person.id, person.username);
+    setText(next.text);
+    setCaret(next.caret);
+    setActiveIdx(0);
+    pendingCaret.current = next.caret; // applied once the new text is in the input
+  };
+
+  // After picking a name, put the caret right after it.
+  useLayoutEffect(() => {
+    if (pendingCaret.current === null) return;
+    const pos = pendingCaret.current;
+    pendingCaret.current = null;
+    textInputRef.current?.focus();
+    textInputRef.current?.setSelectionRange(pos, pos);
+  }, [text]);
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setText(e.target.value);
+    setCaret(e.target.selectionStart ?? e.target.value.length);
+    setMentionDismissed(false);
+    setActiveIdx(0);
 
     // Send typing indicator
     if (!typingRef.current) {
@@ -118,15 +152,21 @@ const MessageInput = ({ onSend, onTyping, replyingTo, onCancelReply }: MessageIn
         setIsUploading(false);
       }
 
-      // Only pass a third argument when actually replying, so plain sends keep
-      // the same call shape as before.
-      if (replyingTo) {
+      // Only pass extra arguments when needed, so plain sends keep the same
+      // call shape as before.
+      const mentionIds = mentionIdsInText(trimmed, pickedMentions.current);
+      if (mentionIds.length > 0) {
+        onSend(trimmed, attachment, replyingTo?.id, mentionIds);
+        if (replyingTo) onCancelReply?.();
+      } else if (replyingTo) {
         onSend(trimmed, attachment, replyingTo.id);
         onCancelReply?.();
       } else {
         onSend(trimmed, attachment);
       }
+      pickedMentions.current = new Map();
       setText('');
+      setCaret(0);
       removeFile();
       // Stop typing indicator
       typingRef.current = false;
@@ -143,6 +183,24 @@ const MessageInput = ({ onSend, onTyping, replyingTo, onCancelReply }: MessageIn
     // inside a <form> submits natively on Enter regardless of shiftKey;
     // without this, Shift+Enter would silently fall through to that
     // native submit instead of being suppressed.
+    if (mentionOpen) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const n = mentionOptions.length;
+        setActiveIdx((i) => (e.key === 'ArrowDown' ? (i + 1) % n : (i - 1 + n) % n));
+        return;
+      }
+      if ((e.key === 'Enter' && !e.nativeEvent.isComposing) || e.key === 'Tab') {
+        e.preventDefault();
+        pickMention(mentionOptions[Math.min(activeIdx, mentionOptions.length - 1)]);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setMentionDismissed(true);
+        return;
+      }
+    }
     if (e.key === 'Escape' && replyingTo) {
       onCancelReply?.();
       return;
@@ -231,22 +289,54 @@ const MessageInput = ({ onSend, onTyping, replyingTo, onCancelReply }: MessageIn
           className="shrink-0 text-relay-ink-subtle hover:text-relay-ink transition-colors"
         />
 
+        <div className="relative flex-1">
+        {mentionOpen && (
+          <ul
+            id="mention-list"
+            role="listbox"
+            aria-label="People to mention"
+            className="absolute bottom-full left-0 mb-2 w-64 max-w-full overflow-hidden rounded-xl border border-relay-border bg-relay-surface py-1 shadow-lg"
+          >
+            {mentionOptions.map((p, i) => (
+              <li
+                key={p.id}
+                id={`mention-option-${i}`}
+                role="option"
+                aria-selected={i === Math.min(activeIdx, mentionOptions.length - 1)}
+                onMouseDown={(e) => {
+                  e.preventDefault(); // keep focus (and the caret) in the input
+                  pickMention(p);
+                }}
+                className={`cursor-pointer px-4 py-2 text-sm text-relay-ink ${
+                  i === Math.min(activeIdx, mentionOptions.length - 1) ? 'bg-relay-accent/12' : 'hover:bg-relay-hover'
+                }`}
+              >
+                {p.username}
+              </li>
+            ))}
+          </ul>
+        )}
         <input
           id="message-text"
           ref={textInputRef}
           name="message"
           aria-label="Message"
+          aria-controls={mentionOpen ? 'mention-list' : undefined}
+          aria-activedescendant={mentionOpen ? `mention-option-${Math.min(activeIdx, mentionOptions.length - 1)}` : undefined}
           type="text"
           value={text}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
+          onKeyUp={(e) => setCaret(e.currentTarget.selectionStart ?? text.length)}
+          onClick={(e) => setCaret(e.currentTarget.selectionStart ?? text.length)}
           placeholder={file ? 'Add a caption (optional)…' : 'Type a message…'}
           maxLength={500}
           autoComplete="off"
-          className="flex-1 bg-relay-hover border border-relay-border text-relay-ink text-sm
+          className="w-full bg-relay-hover border border-relay-border text-relay-ink text-sm
                      rounded-xl px-4 py-2.5 outline-none focus:border-relay-ring focus-visible:ring-2 focus-visible:ring-relay-ring
                      transition-colors placeholder-relay-ink-subtle"
         />
+        </div>
         <button
           type="submit"
           disabled={!canSubmit}

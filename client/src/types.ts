@@ -37,6 +37,7 @@ export interface ChatMessage {
   attachment?: MessageAttachment;
   reactions?: Record<string, string[]>; // emoji -> ids of users who reacted
   replyTo?: ReplyPreview;
+  mentions?: { userId: string; username: string }[]; // people @mentioned in the text
 }
 
 export interface TypingUser {

@@ -4,6 +4,7 @@ import { getAllRoomIds } from "../util/rooms.js";
 import {
   dmRoomPattern,
   buildUnreadSnapshot,
+  UNREAD_START,
   type RoomLast,
   type UnreadSnapshot,
 } from "../util/read-state.js";
@@ -50,7 +51,7 @@ export async function getRoomReadMarks(room: string): Promise<{ userId: string; 
 
 // Unread counts + newest-message times for every room this user can see:
 // the public rooms (built-in and user-created) plus their DMs.
-export async function getUnreadSnapshot(userId: string, excludeRoom: string): Promise<UnreadSnapshot> {
+export async function getUnreadSnapshot(userId: string, excludeRoom: string): Promise<UnreadSnapshot & { mentions?: string[] }> {
   if (!dbReady()) return { unread: {}, activity: {} };
 
   const dm = dmRoomPattern(userId);
@@ -71,7 +72,7 @@ export async function getUnreadSnapshot(userId: string, excludeRoom: string): Pr
   for (const r of reads) lastReadByRoom[r.room] = r.lastReadAt;
   const lasts: RoomLast[] = lastDocs.map((d) => ({ room: d._id, last: d.last }));
 
-  return buildUnreadSnapshot({
+  const snapshot = await buildUnreadSnapshot({
     excludeRoom,
     lasts,
     lastReadByRoom,
@@ -82,6 +83,21 @@ export async function getUnreadSnapshot(userId: string, excludeRoom: string): Pr
         { limit: 100 },
       ),
   });
+
+  // Which of those unread rooms hold an @mention of this user (a muted room
+  // still shows a dot for those). Only added when there is one.
+  const unreadRooms = Object.keys(snapshot.unread);
+  if (unreadRooms.length === 0) return snapshot;
+  const mentionDocs = await Message.find(
+    { room: { $in: unreadRooms }, "mentions.userId": userId, userId: { $ne: userId } },
+    { room: 1, createdAt: 1 },
+  ).lean();
+  const mentions = new Set<string>();
+  for (const m of mentionDocs) {
+    const since = lastReadByRoom[m.room] ?? UNREAD_START;
+    if (m.createdAt.getTime() > since.getTime()) mentions.add(m.room);
+  }
+  return mentions.size > 0 ? { ...snapshot, mentions: [...mentions] } : snapshot;
 }
 
 export default ReadState;

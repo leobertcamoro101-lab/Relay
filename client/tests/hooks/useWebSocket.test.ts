@@ -343,4 +343,44 @@ describe("useWebSocket", () => {
       expect(result.current.readers).toEqual([]);
     });
   });
+
+  describe("mentions", () => {
+    const open = () => {
+      const { result } = renderHook(() => useWebSocket());
+      act(() => result.current.connect("tok", "general"));
+      act(() => latestSocket().simulateOpen());
+      act(() => latestSocket().simulateMessage({ type: "WELCOME", userId: "u1", username: "Alice", room: "general" }));
+      return result;
+    };
+    it("sends picked mention ids with a message", () => {
+      const result = open();
+      act(() => result.current.sendMessage("hi @Bob", undefined, undefined, ["u2"]));
+      expect(JSON.parse(latestSocket().sent.at(-1)!)).toEqual({ type: "MESSAGE", text: "hi @Bob", mentions: ["u2"] });
+    });
+    it("a plain message carries no mentions field", () => {
+      const result = open();
+      act(() => result.current.sendMessage("hi"));
+      expect(JSON.parse(latestSocket().sent.at(-1)!)).toEqual({ type: "MESSAGE", text: "hi" });
+    });
+    it("UNREAD with mention marks the room; without it does not", () => {
+      const result = open();
+      act(() => latestSocket().simulateMessage({ type: "UNREAD", room: "tech", timestamp: 1 }));
+      expect(result.current.mentionRooms).toEqual({});
+      act(() => latestSocket().simulateMessage({ type: "UNREAD", room: "tech", timestamp: 2, mention: true }));
+      expect(result.current.mentionRooms).toEqual({ tech: true });
+    });
+    it("WELCOME restores mention rooms and opening a room clears it", () => {
+      const result = open();
+      act(() => latestSocket().simulateMessage({ type: "WELCOME", userId: "u1", username: "Alice", room: "general", unread: { tech: 1 }, mentions: ["tech"] }));
+      expect(result.current.mentionRooms).toEqual({ tech: true });
+      act(() => latestSocket().simulateMessage({ type: "ROOM_SWITCHED", room: "tech", users: [], onlineCount: 0, messages: [] }));
+      expect(result.current.mentionRooms).toEqual({});
+    });
+    it("keeps the mentions on incoming messages", () => {
+      const result = open();
+      const mentions = [{ userId: "u1", username: "Alice" }];
+      act(() => latestSocket().simulateMessage({ type: "MESSAGE", id: "m1", text: "@Alice", userId: "u2", username: "Bob", mentions }));
+      expect(result.current.messages[0].mentions).toEqual(mentions);
+    });
+  });
 });

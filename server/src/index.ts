@@ -41,6 +41,8 @@ import { isSessionCurrent } from "./util/session.js";
 import { getUnreadRecipients } from "./util/unread.js";
 import { getUnreadSnapshot, markRoomRead, getRoomReadMarks } from "./models/read-state.js";
 import { buildReaders, displayName } from "./util/receipts.js";
+import { sanitizeMentionIds, mentionsInText, type Mention } from "./util/mentions.js";
+import { parseDMRoomId } from "./util/dmRoom.js";
 import { pushForMessage } from "./util/push.js";
 import app from "./app.js";
 
@@ -98,7 +100,7 @@ const readAt = (c: ClientState): Date => new Date(hiddenSince.get(c) ?? Date.now
 
 // Web push for people who aren't looking at Relay (closed tab, phone locked).
 // Anyone with a visible Relay tab is skipped: they already get the unread dot.
-function notifyPush(room: string, sender: ClientState, text: string, attachmentName?: string): void {
+function notifyPush(room: string, sender: ClientState, text: string, attachmentName?: string, mentionedUserIds: string[] = []): void {
   const viewing = new Set<string>();
   for (const c of activeClients) if (!hiddenSince.has(c)) viewing.add(c.userId);
   void pushForMessage({
@@ -109,6 +111,7 @@ function notifyPush(room: string, sender: ClientState, text: string, attachmentN
     attachmentName,
     canJoin: canJoinRoom,
     isViewing: (userId) => viewing.has(userId),
+    mentionedUserIds,
   });
 }
 
@@ -149,9 +152,9 @@ const markReadThenReceipts = (userId: string, room: string, at: Date = new Date(
   void markRoomRead(userId, room, at).then(() => pushReceipts(room));
 };
 
-function notifyUnread(room: string, senderUserId: string, timestamp: number): void {
+function notifyUnread(room: string, senderUserId: string, timestamp: number, mentionedUserIds: string[] = []): void {
   for (const c of getUnreadRecipients(activeClients, room, senderUserId, canJoinRoom, (c) => hiddenSince.has(c))) {
-    send(c.ws, { type: "UNREAD", room, timestamp });
+    send(c.ws, mentionedUserIds.includes(c.userId) ? { type: "UNREAD", room, timestamp, mention: true } : { type: "UNREAD", room, timestamp });
   }
 }
 
@@ -296,7 +299,7 @@ wss.on("connection", (ws: WebSocket, request) => {
 
       // Saved unread state for the sidebar (skips the room being joined). Never
       // blocks joining: on any failure the client just starts with no dots.
-      let unreadState: { unread: Record<string, number>; activity: Record<string, number> } = {
+      let unreadState: { unread: Record<string, number>; activity: Record<string, number>; mentions?: string[] } = {
         unread: {},
         activity: {},
       };
@@ -358,6 +361,23 @@ wss.on("connection", (ws: WebSocket, request) => {
           }
         }
 
+        // @mentions (rooms only; a DM already notifies the other person). Each
+        // picked id must be a real user who may be in this room, and their
+        // "@name" must still be in the text.
+        let mentions: Mention[] = [];
+        const mentionIds = parseDMRoomId(client.room) ? [] : sanitizeMentionIds(data.mentions, client.userId);
+        if (mentionIds.length > 0 && text && mongoose.connection.readyState === 1) {
+          try {
+            const found = await User.find({ _id: { $in: mentionIds } }).select("name firstName lastName").lean();
+            const candidates = found
+              .map((u) => ({ userId: String(u._id), username: displayName(u) }))
+              .filter((m) => m.username && canJoinRoom(client!.room, m.userId));
+            mentions = mentionsInText(candidates, text);
+          } catch {
+            // lookup failed: send the message without mentions
+          }
+        }
+
         let saved;
         try {
           saved = await Message.create({
@@ -367,6 +387,7 @@ wss.on("connection", (ws: WebSocket, request) => {
             text,
             attachment, // NEW
             replyTo,
+            ...(mentions.length > 0 ? { mentions } : {}),
           });
         } catch {
           return; // don't broadcast something that failed to save
@@ -381,9 +402,11 @@ wss.on("connection", (ws: WebSocket, request) => {
           timestamp: saved.createdAt.getTime(), // was: Date.now() — same reasoning, use the persisted time
           attachment: saved.attachment, // NEW
           replyTo: saved.replyTo ?? undefined,
+          mentions: mentions.length > 0 ? mentions : undefined,
         });
-        notifyUnread(client.room, client.userId, saved.createdAt.getTime());
-        notifyPush(client.room, client, text, saved.attachment?.name);
+        const mentionedIds = mentions.map((m) => m.userId);
+        notifyUnread(client.room, client.userId, saved.createdAt.getTime(), mentionedIds);
+        notifyPush(client.room, client, text, saved.attachment?.name, mentionedIds);
         break;
       }
 

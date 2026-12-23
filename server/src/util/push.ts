@@ -106,10 +106,19 @@ export function buildPushPayload(opts: {
   senderName: string;
   text?: string;
   attachmentName?: string;
+  mention?: boolean; // this person was @mentioned
 }): PushPayload {
-  const { room, senderName, text, attachmentName } = opts;
+  const { room, senderName, text, attachmentName, mention } = opts;
   const what = text?.trim() || (attachmentName ? `📎 ${attachmentName}` : "New message");
   const isDM = parseDMRoomId(room) !== null;
+  if (mention && !isDM) {
+    return {
+      title: `${senderName} mentioned you in # ${room}`,
+      body: clip(what),
+      room,
+      tag: `${room}:mention`, // its own tag: a mention is not replaced by ordinary room messages
+    };
+  }
   return {
     title: isDM ? senderName : `# ${room}`,
     body: clip(isDM ? what : `${senderName}: ${what}`),
@@ -214,20 +223,27 @@ export async function pushForMessage(
     attachmentName?: string;
     canJoin: (room: string, userId: string) => boolean;
     isViewing: (userId: string) => boolean;
+    mentionedUserIds?: string[]; // @mentioned people: pushed even if the room is muted
   },
   deps: PushDeps = defaultPushDeps,
 ): Promise<void> {
   try {
     if (deps === defaultPushDeps && !ensureVapid()) return;
     const dm = parseDMRoomId(opts.room);
-    if (!dm && !PUSH_ROOM_MESSAGES) return;
-    const candidates = dm ?? (await deps.subscribedUserIds());
+    const mentioned = new Set(dm ? [] : (opts.mentionedUserIds ?? []));
+    if (!dm && !PUSH_ROOM_MESSAGES && mentioned.size === 0) return;
+    const candidates =
+      dm ?? [...new Set([...(PUSH_ROOM_MESSAGES ? await deps.subscribedUserIds() : []), ...mentioned])];
     let recipients = pushRecipientIds({ ...opts, candidates });
     if (recipients.length > 0) {
+      // Muting silences a room, but not people who were @mentioned in it.
       const muted = new Set(await deps.mutedUserIds(opts.room, recipients));
-      recipients = recipients.filter((id) => !muted.has(id));
+      recipients = recipients.filter((id) => mentioned.has(id) || !muted.has(id));
     }
-    await sendPushToUsers(recipients, buildPushPayload(opts), deps);
+    const mentionRecipients = recipients.filter((id) => mentioned.has(id));
+    const others = recipients.filter((id) => !mentioned.has(id));
+    await sendPushToUsers(others, buildPushPayload(opts), deps);
+    await sendPushToUsers(mentionRecipients, buildPushPayload({ ...opts, mention: true }), deps);
   } catch (err) {
     logger.error({ err }, "Push notification failed");
   }

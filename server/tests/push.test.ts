@@ -277,3 +277,47 @@ describe("push controller", () => {
     expect(statusOf(err)).toBe(422);
   });
 });
+
+describe("pushForMessage @mentions", () => {
+  const msg = { senderUserId: "s", senderName: "Sender", text: "hey @A", canJoin: () => true, isViewing: () => false };
+
+  it("a mention reaches someone who muted the room, with its own title", async () => {
+    const deps = makeDeps({ mutedUserIds: vi.fn(async () => ["a", "b"]) });
+    await pushForMessage({ ...msg, room: "general", mentionedUserIds: ["a"] }, deps);
+    expect(deps.send).toHaveBeenCalledTimes(1);
+    const sent = JSON.parse((deps.send as any).mock.calls[0][1]);
+    expect(sent.title).toBe("Sender mentioned you in # general");
+    expect(sent.tag).toBe("general:mention");
+    expect(deps.findSubscriptions).toHaveBeenCalledWith(["a"]);
+  });
+  it("mentioned and other users get different payloads", async () => {
+    const deps = makeDeps();
+    await pushForMessage({ ...msg, room: "general", mentionedUserIds: ["a"] }, deps);
+    const titles = (deps.send as any).mock.calls.map((c: any[]) => JSON.parse(c[1]).title).sort();
+    expect(titles).toEqual(["# general", "Sender mentioned you in # general"]);
+  });
+  it("a mentioned person who is looking at Relay gets no push", async () => {
+    const deps = makeDeps();
+    await pushForMessage({ ...msg, room: "general", mentionedUserIds: ["a"], isViewing: (id) => id === "a" }, deps);
+    expect(deps.findSubscriptions).not.toHaveBeenCalledWith(expect.arrayContaining(["a"]));
+  });
+  it("cannot mention someone who may not join the room", async () => {
+    const deps = makeDeps();
+    await pushForMessage({ ...msg, room: "secret", mentionedUserIds: ["x"], canJoin: (_r, id) => id === "b" }, deps);
+    expect(deps.findSubscriptions).toHaveBeenCalledWith(["b"]);
+  });
+  it("mentions are ignored in a DM", async () => {
+    const deps = makeDeps();
+    await pushForMessage({ ...msg, room: "dm_s_r", mentionedUserIds: ["r"] }, deps);
+    const sent = JSON.parse((deps.send as any).mock.calls[0][1]);
+    expect(sent.title).toBe("Sender");
+  });
+});
+
+describe("buildPushPayload mention", () => {
+  it("clips long text and names the room", () => {
+    const p = buildPushPayload({ room: "tech", senderName: "Alan", text: "x".repeat(300), mention: true });
+    expect(p.title).toBe("Alan mentioned you in # tech");
+    expect(p.body.length).toBeLessThanOrEqual(100);
+  });
+});
