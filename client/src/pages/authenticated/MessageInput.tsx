@@ -4,7 +4,9 @@ import { AuthContext } from '../../context/auth-context';
 import { useHttpClient } from '../../hooks/useHttpClient';
 import FilePicker from '../../components/FilePicker';
 import { ATTACHMENT_ACCEPT, MAX_ATTACHMENT_BYTES, formatFileSize, pixelSize } from '../../utils/attachments';
-import { activeMentionQuery, insertMention, matchPeople, mentionIdsInText, type MentionPerson } from '../../utils/mentions';
+import { activeMentionQuery, insertMention, matchPeople, mentionIdsInText, mergePeople, type MentionPerson } from '../../utils/mentions';
+import type { SearchPeople } from '../../utils/mentionSearch';
+import { useMentionPeople } from '../../hooks/useMentionPeople';
 import type { MessageAttachment, ReplyPreview } from '../../types';
 
 interface MessageInputProps {
@@ -13,9 +15,10 @@ interface MessageInputProps {
   replyingTo?: ReplyPreview | null; // message being replied to, if any
   onCancelReply?: () => void;
   mentionCandidates?: MentionPerson[]; // people you can @mention here; omit (e.g. in a DM) to turn @ off
+  searchPeople?: SearchPeople; // also look people up by name (offline users, people not in your DMs)
 }
 
-const MessageInput = ({ onSend, onTyping, replyingTo, onCancelReply, mentionCandidates }: MessageInputProps) => {
+const MessageInput = ({ onSend, onTyping, replyingTo, onCancelReply, mentionCandidates, searchPeople }: MessageInputProps) => {
   const [text, setText] = useState('');
   const [caret, setCaret] = useState(0);
   const [activeIdx, setActiveIdx] = useState(0);
@@ -72,9 +75,18 @@ const MessageInput = ({ onSend, onTyping, replyingTo, onCancelReply, mentionCand
     );
   };
 
-  const mentionQuery = mentionCandidates && mentionCandidates.length > 0 ? activeMentionQuery(text, caret) : null;
+  // "@" is on in rooms (mentionCandidates given) and off in a DM.
+  const mentionQuery = mentionCandidates ? activeMentionQuery(text, caret) : null;
+  const searching = mentionQuery && !mentionDismissed ? mentionQuery.query : null;
+  const foundPeople = useMentionPeople(searching, searchPeople);
   const mentionOptions =
-    mentionQuery && !mentionDismissed ? matchPeople(mentionCandidates ?? [], mentionQuery.query) : [];
+    searching === null
+      ? []
+      : mergePeople(
+          matchPeople(mentionCandidates ?? [], searching),
+          // search also matches the text anywhere in a name; the list only shows names that fit what is typed
+          matchPeople(foundPeople, searching),
+        );
   const mentionOpen = mentionOptions.length > 0;
 
   const pickMention = (person: MentionPerson) => {

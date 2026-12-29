@@ -83,3 +83,17 @@ export function splitMentions(text: string, mentions: MessageMention[] | undefin
   if (plain) parts.push({ text: plain });
   return parts;
 }
+
+// The @ list: people already known here first (online now, DM contacts), then
+// people found by searching, each person once, at most `limit`.
+export function mergePeople(known: MentionPerson[], found: MentionPerson[], limit = 5): MentionPerson[] {
+  const seen = new Set<string>();
+  const out: MentionPerson[] = [];
+  for (const p of [...known, ...found]) {
+    if (seen.has(p.id)) continue;
+    seen.add(p.id);
+    out.push(p);
+    if (out.length >= limit) break;
+  }
+  return out;
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { activeMentionQuery, matchPeople, insertMention, mentionIdsInText, splitMentions } from "../../src/utils/mentions";
+import { activeMentionQuery, matchPeople, insertMention, mentionIdsInText, splitMentions, mergePeople } from "../../src/utils/mentions";
 
 describe("activeMentionQuery", () => {
   it("finds the @query before the caret", () => {
@@ -78,5 +78,23 @@ describe("splitMentions", () => {
   });
   it("handles text that is only a mention", () => {
     expect(splitMentions("@Alan", m)).toEqual([{ text: "@Alan", mention: m[1] }]);
+  });
+});
+
+describe("mergePeople", () => {
+  const p = (id: string) => ({ id, username: `User ${id}` });
+  it("puts known people first, then found people", () => {
+    expect(mergePeople([p("a")], [p("b"), p("c")]).map((x) => x.id)).toEqual(["a", "b", "c"]);
+  });
+  it("lists each person once", () => {
+    expect(mergePeople([p("a"), p("b")], [p("b"), p("c")]).map((x) => x.id)).toEqual(["a", "b", "c"]);
+  });
+  it("stops at the limit", () => {
+    const many = ["a", "b", "c", "d", "e", "f", "g"].map(p);
+    expect(mergePeople(many.slice(0, 3), many.slice(3))).toHaveLength(5);
+    expect(mergePeople(many, [], 2)).toHaveLength(2);
+  });
+  it("handles empty lists", () => {
+    expect(mergePeople([], [])).toEqual([]);
   });
 });

@@ -7,7 +7,7 @@ import sendResetPasswordEmail from "../util/brevo-email.js";
 import { deleteCloudinaryImage, extractPublicId } from "../util/cloudinary-cleanup.js";
 import HttpError from "../models/http-error.js";
 import logger from "../util/logger.js";
-import { escapeRegex } from "../util/escape-regex.js";
+import { parseSearchQuery, buildUserSearchFilter } from "../util/user-search.js";
 import { passwordVersion } from "../util/session.js";
 import { isResetCoolingDown, RESET_TOKEN_TTL_MS } from "../util/reset-cooldown.js";
 import User from "../models/user.js";
@@ -45,26 +45,16 @@ const getUserById = async (req: AuthRequest, res: Response, next: NextFunction) 
 };
 
 const searchUsers = async (req: AuthRequest, res: Response, next: NextFunction) => {
-  // ?q= can arrive as an array or object (?q[a]=1), so only accept a string;
-  // cap the length so a huge pattern can't be used to slow the query down.
-  const rawQuery = typeof req.query.q === "string" ? req.query.q : "";
-  const query = rawQuery.trim().slice(0, 50);
+  const query = parseSearchQuery(req.query.q);
   if (!query) {
     return res.json({ users: [] });
   }
-  // User input is matched as plain text, never as a regular expression.
-  const pattern = escapeRegex(query);
+  // ?scope=name is the @mention list: names only, never email.
+  const nameOnly = req.query.scope === "name";
 
   let users;
   try {
-    users = await User.find({
-      _id: { $ne: req.userData?.userId }, // don't return yourself
-      $or: [
-        { firstName: { $regex: pattern, $options: "i" } },
-        { lastName: { $regex: pattern, $options: "i" } },
-        { email: { $regex: pattern, $options: "i" } },
-      ],
-    })
+    users = await User.find(buildUserSearchFilter(query, req.userData?.userId, nameOnly))
       // Only what the people-picker shows. Never email, birthday, gender or
       // the reset-token fields of other users.
       .select("firstName lastName image")

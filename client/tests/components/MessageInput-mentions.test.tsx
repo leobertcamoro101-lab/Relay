@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import MessageInput from "../../src/pages/authenticated/MessageInput";
 
@@ -70,5 +70,78 @@ describe("MessageInput @mentions", () => {
     const { user, input, onSend } = setup();
     await user.type(input, "hello{Enter}");
     expect(onSend).toHaveBeenCalledWith("hello", undefined);
+  });
+});
+
+describe("MessageInput @mentions: people found by search", () => {
+  const dana = { id: "d4", username: "Dana Offline" };
+
+  function setupSearch(search = vi.fn(async () => [dana]), candidates: typeof people | undefined = people) {
+    const onSend = vi.fn();
+    render(
+      <MessageInput onSend={onSend} onTyping={vi.fn()} mentionCandidates={candidates} searchPeople={search} />,
+    );
+    return { onSend, search, input: screen.getByRole("textbox", { name: "Message" }), user: userEvent.setup() };
+  }
+
+  it("shows someone who is not in the known list once the search answers", async () => {
+    const { user, input, search } = setupSearch();
+    await user.type(input, "@dan");
+    expect(await screen.findByRole("option", { name: "Dana Offline" })).toBeInTheDocument();
+    expect(search).toHaveBeenCalledWith("dan", expect.any(AbortSignal));
+  });
+
+  it("lists known people first, and each person once", async () => {
+    const search = vi.fn(async () => [{ id: "a1", username: "Alan Elliott" }, { id: "x9", username: "Alana Reyes" }]);
+    const { user, input } = setupSearch(search);
+    await user.type(input, "@ala");
+    await screen.findByRole("option", { name: "Alana Reyes" });
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Alan Elliott", "Alana Reyes"]);
+  });
+
+  it("sends the id of a person found by search", async () => {
+    const { user, input, onSend } = setupSearch();
+    await user.type(input, "hi @dan");
+    await user.click(await screen.findByRole("option", { name: "Dana Offline" }));
+    expect(input).toHaveValue("hi @Dana Offline ");
+    await user.type(input, "ping{Enter}");
+    expect(onSend).toHaveBeenCalledWith("hi @Dana Offline ping", undefined, undefined, ["d4"]);
+  });
+
+  it("works when nobody is known yet (empty list)", async () => {
+    const { user, input } = setupSearch(undefined, []);
+    await user.type(input, "@dan");
+    expect(await screen.findByRole("option", { name: "Dana Offline" })).toBeInTheDocument();
+  });
+
+  it("hides a found person whose name does not fit what is typed", async () => {
+    const search = vi.fn(async () => [{ id: "z9", username: "Zed Match" }]); // e.g. matched by email
+    const { user, input } = setupSearch(search);
+    await user.type(input, "@dan");
+    await waitFor(() => expect(search).toHaveBeenCalled());
+    expect(screen.queryByRole("option", { name: "Zed Match" })).toBeNull();
+  });
+
+  it("does not search for a bare @", async () => {
+    const { user, input, search } = setupSearch();
+    await user.type(input, "@");
+    expect(screen.getAllByRole("option")).toHaveLength(3);
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it("does not search in a DM (no candidates)", async () => {
+    const { user, input, search } = setupSearch(undefined, undefined);
+    await user.type(input, "@dan");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it("keeps the known people if the search fails", async () => {
+    const search = vi.fn(async () => {
+      throw new Error("offline");
+    });
+    const { user, input } = setupSearch(search);
+    await user.type(input, "@cy");
+    expect(screen.getByRole("option", { name: "Cy Cole" })).toBeInTheDocument();
   });
 });

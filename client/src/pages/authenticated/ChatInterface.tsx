@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -15,6 +16,7 @@ import { useRooms } from "../../hooks/useRooms";
 import { useUnreadTitle } from "../../hooks/useUnreadTitle";
 import { useMutedRooms } from "../../hooks/useMutedRooms";
 import type { MentionPerson } from "../../utils/mentions";
+import { fetchMentionPeople } from "../../utils/mentionSearch";
 import { useMessageSearch } from "../../hooks/useMessageSearch";
 import { useMessageNotifications } from "../../hooks/useMessageNotifications";
 import { usePushSync } from "../../hooks/usePushSync";
@@ -226,6 +228,11 @@ function ChatInterface() {
     }
     return [...byId.values()];
   }, [isDM, conversations, users, currentUser?.id]);
+  // Looks people up by name when you type @ (also finds people who are offline).
+  const searchPeople = useCallback(
+    (query: string, signal?: AbortSignal) => fetchMentionPeople(token, query, signal),
+    [token],
+  );
   const roomLabel = isDM ? (dmPartner?.username ?? "Direct Message") : `# ${currentRoom}`;
 
   // Auto-join using the logged-in user's name — no manual username entry
@@ -407,6 +414,7 @@ function ChatInterface() {
           replyingTo={replyingTo}
           onCancelReply={() => setReplyingTo(null)}
           mentionCandidates={mentionCandidates}
+          searchPeople={isDM ? undefined : searchPeople}
         />
       </main>
     </div>
