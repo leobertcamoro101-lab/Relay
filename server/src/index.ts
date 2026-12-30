@@ -40,6 +40,8 @@ import { cleanString } from "./util/clean-string.js";
 import { isSessionCurrent } from "./util/session.js";
 import { getUnreadRecipients } from "./util/unread.js";
 import { getUnreadSnapshot, markRoomRead, getRoomReadMarks } from "./models/read-state.js";
+import { getReceiptOptOuts } from "./models/receipt-optout.js";
+import { onReceiptSettingChanged } from "./util/receipt-settings.js";
 import { buildReaders, displayName } from "./util/receipts.js";
 import { sanitizeMentionIds, mentionsInText, type Mention } from "./util/mentions.js";
 import { parseDMRoomId } from "./util/dmRoom.js";
@@ -139,7 +141,9 @@ async function pushReceipts(room: string): Promise<void> {
         if (n) names[String(u._id)] = n;
       }
     }
-    const readers = buildReaders({ marks, present, names });
+    // People who turned off "Send read receipts" never show up as having seen anything.
+    const hide = await getReceiptOptOuts([...new Set([...marks.map((k) => k.userId), ...present.map((p) => p.userId)])]);
+    const readers = buildReaders({ marks, present, names, hide });
     for (const m of getRoomMembers(room)) {
       if (wantsReceipts.has(m)) send(m.ws, { type: "READ_RECEIPTS", room, readers });
     }
@@ -147,6 +151,13 @@ async function pushReceipts(room: string): Promise<void> {
     console.error("Failed to send read receipts:", err);
   }
 }
+// Someone changed "Send read receipts": refresh the rooms they are in right away.
+onReceiptSettingChanged((userId) => {
+  const rooms = new Set<string>();
+  for (const c of activeClients) if (c.userId === userId) rooms.add(c.room);
+  for (const room of rooms) void pushReceipts(room);
+});
+
 // Saves the read marker first, so the receipt reflects it.
 const markReadThenReceipts = (userId: string, room: string, at: Date = new Date()): void => {
   void markRoomRead(userId, room, at).then(() => pushReceipts(room));

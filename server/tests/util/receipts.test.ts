@@ -53,6 +53,27 @@ describe("buildReaders", () => {
   });
 });
 
+describe("buildReaders: people who turned receipts off", () => {
+  const at = (n: number) => new Date(n);
+  const names = { a: "Ann", b: "Bob", c: "Cy" };
+
+  it("leaves out anyone in hide, whether they have a saved mark or are in the room", () => {
+    const readers = buildReaders({
+      marks: [{ userId: "a", lastReadAt: at(100) }, { userId: "b", lastReadAt: at(200) }],
+      present: [{ userId: "c", visible: true }],
+      names,
+      hide: new Set(["b", "c"]),
+    });
+    expect(readers.map((r) => r.userId)).toEqual(["a"]);
+  });
+
+  it("shows everyone when hide is empty or missing", () => {
+    const base = { marks: [{ userId: "a", lastReadAt: at(100) }], present: [], names };
+    expect(buildReaders({ ...base, hide: new Set() })).toHaveLength(1);
+    expect(buildReaders(base)).toHaveLength(1);
+  });
+});
+
 describe("displayName", () => {
   it("uses name when present", () => expect(displayName({ name: "Leobert Camoro" })).toBe("Leobert Camoro"));
   it("falls back to first + last (name is a virtual that lean() drops)", () =>

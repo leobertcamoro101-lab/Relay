@@ -2,9 +2,10 @@ import { Link } from 'react-router-dom';
 import { useContext, useState, useRef, useEffect } from 'react';
 import { AuthContext } from '../../context/auth-context';
 import Avatar from '../../components/Avatar';
-import { ChevronDown, User, LogOut, Sun, Moon, Monitor, Bell, BellOff } from 'lucide-react';
+import { ChevronDown, User, LogOut, Sun, Moon, Monitor, Bell, BellOff, Eye, EyeOff } from 'lucide-react';
 import { useTheme, type Theme } from '../../hooks/useTheme';
 import { useNotificationSettings } from '../../hooks/useNotificationSettings';
+import { useReceiptSetting } from '../../hooks/useReceiptSetting';
 import { unsubscribePush } from '../../utils/push';
 
 const THEME_LABEL: Record<Theme, string> = { system: 'System', light: 'Light', dark: 'Dark' };
@@ -18,6 +19,7 @@ function AccountMenu() {
   const { theme, cycle } = useTheme();
   const ThemeIcon = THEME_ICON[theme];
   const { status: notifyStatus, toggle: toggleNotify } = useNotificationSettings();
+  const { sendReceipts, toggle: toggleReceipts } = useReceiptSetting(auth.token, menuOpen);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -67,6 +69,15 @@ function AccountMenu() {
               {notifyStatus === 'on' ? <Bell size={16} /> : <BellOff size={16} />} Notifications: {NOTIFY_LABEL[notifyStatus]}
             </button>
           )}
+          {/* Off: other people no longer see "Seen by" for you. Stays open so you see the change. */}
+          <button
+            onClick={() => void toggleReceipts()}
+            aria-disabled={sendReceipts === null}
+            title="When off, other people can't see that you have read their messages."
+            className={`${linkClasses} ${sendReceipts === null ? 'opacity-70' : ''}`}
+          >
+            {sendReceipts === false ? <EyeOff size={16} /> : <Eye size={16} />} Read receipts: {sendReceipts === null ? '…' : sendReceipts ? 'On' : 'Off'}
+          </button>
           <button
             onClick={() => {
               setMenuOpen(false);

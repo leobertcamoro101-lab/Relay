@@ -25,11 +25,13 @@ export interface Reader {
 
 // Combines saved read markers with who is in the room right now. Someone with
 // several tabs counts once: live if any tab is visible, else the newest time.
-// People without a known name are left out.
+// People without a known name are left out, and so is anyone in `hide` (they
+// turned "Send read receipts" off).
 export function buildReaders(opts: {
   marks: ReadMark[];
   present: Presence[];
   names: Record<string, string>;
+  hide?: ReadonlySet<string>;
 }): Reader[] {
   const at = new Map<string, number>();
   const live = new Set<string>();
@@ -44,7 +46,7 @@ export function buildReaders(opts: {
   const readers: Reader[] = [];
   for (const [userId, t] of at) {
     const username = opts.names[userId];
-    if (!username) continue;
+    if (!username || opts.hide?.has(userId)) continue;
     readers.push({ userId, username, at: t, live: live.has(userId) });
   }
   readers.sort((a, b) => Number(b.live) - Number(a.live) || b.at - a.at);
