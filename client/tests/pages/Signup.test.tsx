@@ -8,6 +8,11 @@ vi.mock("../../src/hooks/useHttpClient.ts", () => ({
   useHttpClient: () => ({ sendRequest }),
 }));
 
+// The server is awake in these tests; waking it is covered in Login-wake / Signup-wake.
+vi.mock("../../src/hooks/useServerWake", () => ({
+  useServerWake: () => ({ status: "ready", ensureReady: () => Promise.resolve(true) }),
+}));
+
 const navigateMock = vi.fn();
 vi.mock("react-router-dom", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react-router-dom")>();

@@ -12,6 +12,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Link } from "react-router-dom";
 import { loginSchema, type LoginInfo } from "../../schemas/login";
 import Card from "../../components/Card";
+import WakeNotice, { WAKE_FAILED_MESSAGE } from "../../components/WakeNotice";
+import { useServerWake } from "../../hooks/useServerWake";
 import FormField from "../../components/FormField";
 import { inputClass } from "../../components/Formfield/inputClass";
 
@@ -19,6 +21,8 @@ const Login = () => {
   const navigate = useNavigate();
   const auth = useContext(AuthContext);
   const { sendRequest } = useHttpClient();
+  // Wake the (free-tier) backend while the person types, so submit rarely waits.
+  const wake = useServerWake(import.meta.env.VITE_BACKEND_URL + "/health");
   const [serverError, setServerError] = useState<string | null>(null);
   const {
     register,
@@ -31,6 +35,10 @@ const Login = () => {
 
   const onSubmit = async (data: LoginInfo) => {
     setServerError(null);
+    if (!(await wake.ensureReady())) {
+      setServerError(WAKE_FAILED_MESSAGE);
+      return;
+    }
     try {
       const responseData = await sendRequest(
         import.meta.env.VITE_BACKEND_URL + "/users/login",
@@ -61,6 +69,7 @@ const Login = () => {
         </div>
 
         <Card>
+          <WakeNotice status={wake.status} />
           {serverError && (
             <p role="alert" className="text-relay-danger text-sm text-center mb-4">
               {serverError}
@@ -94,7 +103,11 @@ const Login = () => {
               className="w-full bg-relay-accent hover:bg-relay-accent-ink disabled:opacity-50
                          text-white font-bold py-3 rounded-xl transition-colors"
             >
-              {isSubmitting ? "Logging in…" : "Login →"}
+              {isSubmitting
+              ? wake.status === "waking"
+                ? "Waking up the server…"
+                : "Logging in…"
+              : "Login →"}
             </button>
           </form>
           <div className="text-center my-4">

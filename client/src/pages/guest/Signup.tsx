@@ -15,12 +15,16 @@ import { personalInfoSchema, type PersonalInfo } from "../../schemas/signup";
 import FormField from "../../components/FormField";
 import { inputClass } from "../../components/Formfield/inputClass";
 import Card from "../../components/Card";
+import WakeNotice, { WAKE_FAILED_MESSAGE } from "../../components/WakeNotice";
+import { useServerWake } from "../../hooks/useServerWake";
 
 
 const Signup = () => {
   const navigate = useNavigate();
   const auth = useContext(AuthContext);
   const { sendRequest } = useHttpClient();
+  // Wake the (free-tier) backend while the person types, so submit rarely waits.
+  const wake = useServerWake(import.meta.env.VITE_BACKEND_URL + "/health");
   const [serverError, setServerError] = useState<string | null>(null);
   const {
     register,
@@ -33,6 +37,10 @@ const Signup = () => {
 
   const onSubmit = async (data: PersonalInfo) => {
     setServerError(null);
+    if (!(await wake.ensureReady())) {
+      setServerError(WAKE_FAILED_MESSAGE);
+      return;
+    }
     try {
       const responseData = await sendRequest(
         import.meta.env.VITE_BACKEND_URL + "/users/signup",
@@ -62,6 +70,7 @@ const Signup = () => {
           <p className="text-relay-ink-subtle text-sm">Create your account to get started</p>
         </div>
         <Card>
+          <WakeNotice status={wake.status} />
           {serverError && (
             <p role="alert" className="text-relay-danger text-sm text-center mb-4">
               {serverError}
@@ -152,7 +161,11 @@ const Signup = () => {
             className="w-full bg-relay-accent hover:bg-relay-accent-ink disabled:opacity-50 text-white
                    font-bold py-3 rounded-xl transition-colors"
           >
-            {isSubmitting ? "Creating account…" : "Submit"}
+            {isSubmitting
+              ? wake.status === "waking"
+                ? "Waking up the server…"
+                : "Creating account…"
+              : "Submit"}
           </button>
         </form>
         
